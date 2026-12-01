@@ -3,8 +3,8 @@
 A free, static stock research website. It includes:
 - 20+ starter companies across multiple sectors
 - Search and sector filters; add a ticker manually
-- Optional Finnhub quote API connection
-- Optional Google Gemini research API connection
+- Finnhub stock quotes
+- Google Gemini research
 - Stock comparison tool
 - Investment return calculator
 - Sector-based risk checklist
@@ -21,31 +21,15 @@ A free, static stock research website. It includes:
 7. Choose branch `main` and folder `/ (root)`, then save.
 8. Wait a minute or two. GitHub will show your public website link in the Pages section.
 
-## Connect the APIs
+## API connection
 
-### Finnhub (quotes)
-1. Create an account at https://finnhub.io/register and check its current free-plan limits and terms.
-2. Copy your API token.
-3. Open your published MarketMind website.
-4. In API Connections, paste the token into Finnhub API key.
-5. Click **Save in this browser**.
-6. Use the stock comparison tool or add a ticker and load a quote.
+Visitors don't need API keys. The site calls a Cloudflare Worker, which stores the Gemini and Finnhub keys as secrets. The Worker address is set in `API_URL` at the top of `app.js`.
 
-### Google Gemini (AI research)
-1. Visit https://aistudio.google.com/app/apikey.
-2. Create an API key if your account is eligible.
-3. Check the current free-tier availability, quotas, and terms.
-4. Paste the key into Gemini API key on your MarketMind website.
-5. Click **Save in this browser**.
-6. Ask MarketMind to research a ticker.
-
-## Important API-key security warning
-
-This is a static GitHub Pages website, so API requests happen in the visitor's browser. Keys are saved only in that browser's local storage and are **not committed to GitHub**, but a key used by browser-side code is not truly secret from that browser's user. Do not use a paid key, a key with billing enabled, or a key that you cannot afford to expose. Restrict keys and set provider quotas where possible. For a public app with one protected API key shared by all visitors, you would need a backend or serverless function; GitHub Pages alone cannot run that backend.
+Never commit API keys to this repository. The Worker limits requests per visitor on a best-effort basis, but anyone who can reach the site can use your quota, so keep an eye on usage.
 
 ## Data accuracy
 
-- The prices shown before connecting Finnhub are illustrative sample values, not current market prices.
+- The prices shown on the company cards are illustrative sample values, not current market prices.
 - Finnhub quote data may be delayed, limited, or unavailable depending on its plan and the ticker.
 - Gemini output is AI-generated and may be inaccurate. Verify important claims against company filings and official investor-relations releases.
 - The built-in research mode is a structured educational checklist, not live AI and not a substitute for primary-source research.

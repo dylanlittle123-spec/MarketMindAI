@@ -41,29 +41,21 @@
   </section>
 
   <section class="section" id="research">
-    <div class="section-head"><div><p class="eyebrow">02 / AI RESEARCH DESK</p><h2>Ask MarketMind</h2></div><p class="muted">Use the built-in analyst or connect your own API keys.</p></div>
+    <div class="section-head"><div><p class="eyebrow">02 / AI RESEARCH DESK</p><h2>Ask MarketMind</h2></div><p class="muted">Live quotes and AI research, no sign-up or API keys needed.</p></div>
     <div class="research-layout">
       <div class="card analyst-card">
         <div class="card-heading"><span class="icon">✳</span><div><h3>Research assistant</h3><p>Company overview, catalysts, strengths, and risks</p></div></div>
         <label for="researchTicker">Company ticker</label><input id="researchTicker" value="TTWO" placeholder="Enter ticker">
         <label for="researchQuestion">What do you want to investigate?</label>
-        <textarea id="researchQuestion" rows="4" placeholder="Example: What are the biggest growth opportunities and risks over the next 2 years?">Analyze the company's business, growth opportunities, upcoming catalysts, valuation considerations, and major risks.</textarea>
+        <textarea id="researchQuestion" maxlength="1000" rows="4" placeholder="Example: What are the biggest growth opportunities and risks over the next 2 years?">Analyze the company's business, growth opportunities, upcoming catalysts, valuation considerations, and major risks.</textarea>
         <button class="btn primary full" id="runResearch">Run research <span>↗</span></button>
         <div id="researchOutput" class="output"><div class="empty-state">Your research report will appear here.</div></div>
       </div>
       <div class="card settings-card">
-        <div class="card-heading"><span class="icon">⌘</span><div><h3>API connections</h3><p>Optional — add your own free-tier keys</p></div></div>
-        <div class="notice"><b>Keep your keys private.</b> Keys entered here stay in this browser only. Do not put API keys in your GitHub files. Anyone using a public site can inspect keys used in browser requests, so use keys with strict limits and never use a paid or sensitive key.</div>
-        <label for="finnhubKey">Finnhub API key <a href="https://finnhub.io/register" target="_blank" rel="noopener">Get key ↗</a></label>
-        <input id="finnhubKey" type="password" placeholder="Paste Finnhub key">
-        <label for="geminiKey">Google Gemini API key <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Get key ↗</a></label>
-        <input id="geminiKey" type="password" placeholder="Paste Gemini key">
-        <div class="settings-actions"><button class="btn secondary" id="saveKeys">Save in this browser</button><button class="btn ghost" id="clearKeys">Clear keys</button></div>
-        <p id="keyStatus" class="tiny muted">No API keys saved. Built-in mode is available.</p>
-        <hr>
-        <h4>Data & AI modes</h4>
-        <p class="muted small">Finnhub can provide quotes and company profiles. Gemini can draft AI-assisted research. Free-tier limits, availability, and terms are controlled by each provider.</p>
-        <p class="tiny muted">If no keys are connected, the research assistant uses a clearly labeled built-in educational analysis template and sample company data.</p>
+        <div class="card-heading"><span class="icon">⌘</span><div><h3>Data &amp; AI modes</h3><p>Ready to use</p></div></div>
+        <p class="muted small">Finnhub provides stock quotes. Gemini drafts AI-assisted research. Both are shared by all visitors, so usage limits apply.</p>
+        <p class="muted small">If AI research is unavailable, the assistant shows a clearly labeled built-in educational template.</p>
+        <p class="tiny muted">Don't enter personal or sensitive information. Questions are sent to Google Gemini. Verify AI output with company filings.</p>
       </div>
     </div>
   </section>
@@ -71,7 +63,7 @@
   <section class="section" id="tools">
     <div class="section-head"><div><p class="eyebrow">03 / INVESTMENT TOOLKIT</p><h2>Make the numbers useful</h2></div><p class="muted">Simple tools for comparing ideas and understanding risk.</p></div>
     <div class="tools-grid">
-      <div class="card tool-card"><div class="tool-number">01</div><h3>Stock comparison</h3><p>Compare up to three tickers side by side using current quotes when Finnhub is connected.</p><div class="inline-fields"><input id="compareA" value="AAPL" aria-label="First ticker"><input id="compareB" value="MSFT" aria-label="Second ticker"><input id="compareC" value="NVDA" aria-label="Third ticker"></div><button class="btn secondary full" id="compareBtn">Compare stocks</button><div id="compareOutput" class="result-box">Your comparison will appear here.</div></div>
+      <div class="card tool-card"><div class="tool-number">01</div><h3>Stock comparison</h3><p>Compare up to three tickers side by side using current Finnhub quotes.</p><div class="inline-fields"><input id="compareA" value="AAPL" aria-label="First ticker"><input id="compareB" value="MSFT" aria-label="Second ticker"><input id="compareC" value="NVDA" aria-label="Third ticker"></div><button class="btn secondary full" id="compareBtn">Compare stocks</button><div id="compareOutput" class="result-box">Your comparison will appear here.</div></div>
       <div class="card tool-card"><div class="tool-number">02</div><h3>Return calculator</h3><p>Estimate how an investment changes at a chosen percentage gain or loss.</p><label>Starting investment ($)</label><input id="investment" type="number" min="0" value="1000"><label>Estimated return (%)</label><input id="returnPct" type="number" value="12"><button class="btn secondary full" id="calcBtn">Calculate return</button><div id="calcOutput" class="result-box">Enter values to calculate.</div></div>
       <div class="card tool-card"><div class="tool-number">03</div><h3>Risk checklist</h3><p>Review common risks before making an investment decision.</p><select id="riskSector"><option>Technology</option><option>Communication</option><option>Consumer</option><option>Finance</option><option>Healthcare</option><option>Industrial</option><option>Energy</option><option>Automotive</option><option>Gaming</option></select><button class="btn secondary full" id="riskBtn">Check key risks</button><div id="riskOutput" class="result-box">Choose a sector to see its risk checklist.</div></div>
     </div>
