@@ -2,8 +2,8 @@
 // Paste this into your existing Worker (Workers & Pages -> marketmind-api -> Edit code), then Deploy.
 //
 // Secrets this Worker expects (Settings -> Variables and Secrets):
-//   FINNHUB_KEY  your Finnhub API key
-//   GEMINI_KEY   your Google Gemini API key
+//   FINNHUB_API_KEY  your Finnhub API key
+//   GEMINI_API_KEY   your Google Gemini API key
 // If your existing secrets have different names, change the two lines in keys() below.
 //
 // Routes (all GET unless noted):
@@ -35,7 +35,7 @@ const LIMIT_PER_MINUTE = 40;
 const RESEARCH_LIMIT_PER_MINUTE = 6;
 
 function keys(env) {
-  return { finnhub: env.FINNHUB_KEY, gemini: env.GEMINI_KEY };
+  return { finnhub: env.FINNHUB_API_KEY, gemini: env.GEMINI_KEY };
 }
 
 function cors(request) {
