@@ -10,41 +10,123 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#"><span class="brand-mark">M</span><span>MarketMind <b>AI</b></span></a>
-  <nav><a href="#markets">Markets</a><a href="#research">Research</a><a href="#tools">Tools</a></nav>
+  <nav aria-label="Sections"><a href="#markets">Markets</a><a href="#analyze">Analyze</a><a href="#news">News</a><a href="#etf">ETF Lab</a><a href="#class">Class</a><a href="#tools">Tools</a></nav>
   <span class="status"><i></i> Research workspace</span>
 </header>
 <main>
   <section class="hero">
     <div class="hero-copy">
-      <p class="eyebrow">STOCK RESEARCH • COMPARISON • ANALYSIS</p>
+      <p class="eyebrow">STOCK RESEARCH • NEWS • ETFS • CLASS PROJECTS</p>
       <h1>Think beyond<br><span>the ticker.</span></h1>
-      <p class="hero-sub">Research companies, compare stocks, calculate returns, and identify risks with your personal market research assistant.</p>
-      <div class="hero-actions"><a class="btn primary" href="#research">Start researching <span>↗</span></a><a class="text-link" href="#tools">Explore tools ↓</a></div>
+      <p class="hero-sub">Type any NASDAQ ticker and get the numbers (growth, margins, valuation, debt, charts) next to the story (business model, management, catalysts, risks, news). Built to teach the research process, not to hand over answers.</p>
+      <div class="hero-actions"><a class="btn primary" href="#analyze">Analyze a stock <span>↗</span></a><a class="text-link" href="#class">Class projects ↓</a></div>
       <p class="disclaimer">Educational research tool. Not investment advice. Market data may be delayed.</p>
     </div>
     <div class="hero-panel">
-      <div class="panel-top"><span>MARKET SNAPSHOT</span><span class="live-dot">● DATA MODE</span></div>
+      <div class="panel-top"><span>WHAT'S INSIDE</span><span class="live-dot">● LIVE DATA</span></div>
       <div class="market-grid">
-        <div><small>WATCHLIST</small><strong>20+</strong><em>companies</em></div>
-        <div><small>RESEARCH TOOLS</small><strong>04</strong><em>built-in tools</em></div>
-        <div><small>AGENT PROCESS</small><strong>G-T-A-O</strong><em>four-step loop</em></div>
-        <div><small>ACCESS</small><strong>FREE</strong><em>GitHub Pages</em></div>
+        <div><small>STOCK ANALYZER</small><strong>Any</strong><em>NASDAQ ticker</em></div>
+        <div><small>NEWS TAB</small><strong>Live</strong><em>headlines + catalysts</em></div>
+        <div><small>ETF LAB</small><strong>10Y</strong><em>returns + charts</em></div>
+        <div><small>CLASS TOOLS</small><strong>Rubric</strong><em>checklists + coach</em></div>
       </div>
-      <div class="ticker-strip"><span>RESEARCH</span><b>→</b><span>COMPARE</span><b>→</b><span>CALCULATE</span><b>→</b><span>DECIDE</span></div>
+      <div class="ticker-strip"><span>RESEARCH</span><b>→</b><span>COMPARE</span><b>→</b><span>WRITE</span><b>→</b><span>DECIDE</span></div>
     </div>
   </section>
 
   <section class="section" id="markets">
-    <div class="section-head"><div><p class="eyebrow">01 / COMPANY UNIVERSE</p><h2>Explore the market</h2></div><p class="muted">Search the starter watchlist or enter any supported ticker.</p></div>
-    <div class="toolbar"><input id="stockSearch" placeholder="Search company or ticker…"><select id="sectorFilter"><option value="all">All sectors</option><option>Technology</option><option>Communication</option><option>Consumer</option><option>Finance</option><option>Healthcare</option><option>Industrial</option><option>Energy</option><option>Automotive</option><option>Gaming</option></select><input id="customTicker" maxlength="10" placeholder="Ticker (e.g. COST)"><button class="btn primary" id="addTicker">Add ticker</button></div>
+    <div class="section-head"><div><p class="eyebrow">01 / COMPANY UNIVERSE</p><h2>Explore the market</h2></div><p class="muted">Pick a starter company or add any ticker. Click a card to analyze it.</p></div>
+    <div class="toolbar"><input id="stockSearch" placeholder="Search company or ticker…" aria-label="Search companies"><select id="sectorFilter" aria-label="Sector filter"><option value="all">All sectors</option></select><input id="customTicker" maxlength="10" placeholder="Ticker (e.g. COST)" aria-label="Add a ticker"><button class="btn primary" id="addTicker">Add ticker</button></div>
     <div class="stock-grid" id="stockGrid"></div>
+    <p class="tiny muted" style="margin-top:12px">Prices load live when you click a card or press the button. <button class="linkbtn" id="loadPrices">Load live prices for the cards shown</button></p>
+  </section>
+
+  <section class="section" id="analyze">
+    <div class="section-head"><div><p class="eyebrow">02 / STOCK ANALYZER</p><h2>Numbers and story, side by side</h2></div><p class="muted">Quantitative data from Finnhub and Yahoo Finance. Qualitative analysis from Gemini with web search.</p></div>
+    <div class="card analyze-bar">
+      <label for="anTicker" class="inline-label">NASDAQ ticker</label>
+      <input id="anTicker" maxlength="10" placeholder="e.g. NVDA, AAPL, TTWO" autocomplete="off">
+      <button class="btn primary" id="anBtn">Analyze <span>↗</span></button>
+      <div class="chips" id="anChips" aria-label="Quick picks"></div>
+    </div>
+    <div id="anOut" aria-live="polite"><div class="empty-state card">Enter a ticker to see price history, valuation and growth numbers, peer comparison, analyst ratings, news, and an AI-written qualitative analysis (business model, edge, management, catalysts, risks, bull and bear case).</div></div>
+  </section>
+
+  <section class="section" id="news">
+    <div class="section-head"><div><p class="eyebrow">03 / NEWS &amp; CATALYSTS</p><h2>Turn headlines into reasons</h2></div><p class="muted">Good investment reasons cite a fact, a number, and why it matters.</p></div>
+    <div class="news-layout">
+      <div class="card">
+        <div class="card-heading"><span class="icon">☰</span><div><h3>News feed</h3><p>Company news (last 30 days) or market headlines</p></div></div>
+        <div class="inline-fields"><input id="newsTicker" maxlength="10" placeholder="Ticker (e.g. PBR)" aria-label="News ticker"><button class="btn secondary" id="newsCompany">Company news</button><button class="btn ghost" id="newsMarket">Market</button></div>
+        <div id="newsOut" class="news-list"><div class="empty-state">Choose a ticker to load recent headlines. Tags show the kind of catalyst (earnings, analyst, deals, legal, product, capital return, leadership).</div></div>
+      </div>
+      <div class="card">
+        <div class="card-heading"><span class="icon">✎</span><div><h3>Your reasons notebook</h3><p>Write each reason in your own words</p></div></div>
+        <textarea id="notebook" rows="11" placeholder="One reason per line. Use “+ Use as reason” on a headline to drop in a template, then fill in the blanks."></textarea>
+        <div class="note-meta"><span id="noteCount">0 reasons written</span><span class="note-actions"><button class="btn ghost" id="noteCopy">Copy</button><button class="btn ghost" id="noteClear">Clear</button></span></div>
+        <div class="checklist-box">
+          <b>A strong reason has:</b>
+          <ul><li>A specific fact from a source (earnings, contract, production, rating)</li><li>A number with units and a date</li><li>One sentence on why it could move the stock</li><li>The source name, so you can cite it</li></ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="etf">
+    <div class="section-head"><div><p class="eyebrow">04 / ETF LAB</p><h2>Research a sector fund</h2></div><p class="muted">10-year return, growth vs. the S&amp;P 500, calendar-year chart, holdings, reasons and risks.</p></div>
+    <div class="card analyze-bar">
+      <label for="etfSector" class="inline-label">Sector</label>
+      <select id="etfSector" aria-label="Sector"></select>
+      <div class="chips" id="etfChips" aria-label="Example ETFs for the sector"></div>
+      <label for="etfTicker" class="inline-label">ETF ticker</label>
+      <input id="etfTicker" maxlength="10" placeholder="e.g. VDE">
+      <label for="etfBench" class="inline-label">Compare with</label>
+      <input id="etfBench" maxlength="10" value="VOO">
+      <button class="btn primary" id="etfBtn">Research ETF <span>↗</span></button>
+    </div>
+    <div class="etf-layout">
+      <div id="etfOut" aria-live="polite"><div class="empty-state card">Pick a sector and ETF ticker. The 10-year average annual return, growth of $10,000, best and worst years, and drawdown are calculated from price history. Holdings, expense ratio, reasons, risks, and the international outlook come from the AI and must be checked on the fund company's page.</div></div>
+      <aside class="card rubric" id="etfRubric">
+        <h3>Project checklist</h3>
+        <p class="muted small">Auto items fill in after you run an ETF. Tick the rest as you finish them.</p>
+        <ul id="rubricList"></ul>
+        <button class="btn ghost full" id="outlineBtn">Copy 10-slide outline</button>
+      </aside>
+    </div>
+  </section>
+
+  <section class="section" id="class">
+    <div class="section-head"><div><p class="eyebrow">05 / CLASS PROJECTS</p><h2>Principles of Investing toolkit</h2></div><p class="muted">Each assignment type gets a tool, a method, and a checklist.</p></div>
+    <div class="class-grid">
+      <article class="card assign">
+        <span class="tag">Research writeup</span>
+        <h3>“Why invest in a stock today?”</h3>
+        <p class="muted small">Give at least 5 detailed reasons with sentences and numbers, and check the news.</p>
+        <ol class="small"><li>Run the <a href="#analyze">Stock Analyzer</a> for the numbers and the story.</li><li>Open <a href="#news">News</a> and find 3 or more current events.</li><li>Write 5 or more reasons in your notebook, each with a number and a source.</li></ol>
+      </article>
+      <article class="card assign">
+        <span class="tag">Slide project</span>
+        <h3>Sector ETF presentation</h3>
+        <p class="muted small">10+ reasons, 10+ risks, 10-year average annual return, 5 largest holdings, market cap, 10+ photos or videos, international outlook.</p>
+        <ol class="small"><li>Pick a sector in the <a href="#etf">ETF Lab</a> and run the fund.</li><li>Use the project checklist to track every rubric item.</li><li>Copy the 10-slide outline and build your slides.</li></ol>
+      </article>
+      <article class="card assign coach">
+        <span class="tag">AI research coach</span>
+        <h3>Paste any new assignment</h3>
+        <p class="muted small">The coach explains what is being asked and where to find the data. It does not write the finished assignment.</p>
+        <label for="coachTicker">Ticker or topic (optional)</label><input id="coachTicker" maxlength="40" placeholder="e.g. PBR">
+        <label for="coachText">Assignment text</label><textarea id="coachText" rows="5" maxlength="1500" placeholder="Paste the assignment from Google Classroom…"></textarea>
+        <button class="btn primary full" id="coachBtn">Coach me</button>
+        <div id="coachOut" class="out-html"></div>
+      </article>
+    </div>
   </section>
 
   <section class="section" id="research">
-    <div class="section-head"><div><p class="eyebrow">02 / AI RESEARCH DESK</p><h2>Ask MarketMind</h2></div><p class="muted">Live quotes and AI research, no sign-up or API keys needed.</p></div>
+    <div class="section-head"><div><p class="eyebrow">06 / AI RESEARCH DESK</p><h2>Ask MarketMind</h2></div><p class="muted">Ask any question about a company. Answers use live web search.</p></div>
     <div class="research-layout">
       <div class="card analyst-card">
-        <div class="card-heading"><span class="icon">✳</span><div><h3>Research assistant</h3><p>Company overview, catalysts, strengths, and risks</p></div></div>
+        <div class="card-heading"><span class="icon">✳</span><div><h3>Research assistant</h3><p>Overview, catalysts, strengths, and risks</p></div></div>
         <label for="researchTicker">Company ticker</label><input id="researchTicker" value="TTWO" placeholder="Enter ticker">
         <label for="researchQuestion">What do you want to investigate?</label>
         <textarea id="researchQuestion" maxlength="1000" rows="4" placeholder="Example: What are the biggest growth opportunities and risks over the next 2 years?">Analyze the company's business, growth opportunities, upcoming catalysts, valuation considerations, and major risks.</textarea>
@@ -53,7 +135,7 @@
       </div>
       <div class="card settings-card">
         <div class="card-heading"><span class="icon">⌘</span><div><h3>Data &amp; AI modes</h3><p>Ready to use</p></div></div>
-        <p class="muted small">Finnhub provides stock quotes. Gemini drafts AI-assisted research. Both are shared by all visitors, so usage limits apply.</p>
+        <p class="muted small">Finnhub and Yahoo Finance provide market data. Gemini drafts AI research using Google Search. All visitors share one quota, so limits apply.</p>
         <p class="muted small">If AI research is unavailable, the assistant shows a clearly labeled built-in educational template.</p>
         <p class="tiny muted">Don't enter personal or sensitive information. Questions are sent to Google Gemini. Verify AI output with company filings.</p>
       </div>
@@ -61,25 +143,27 @@
   </section>
 
   <section class="section" id="tools">
-    <div class="section-head"><div><p class="eyebrow">03 / INVESTMENT TOOLKIT</p><h2>Make the numbers useful</h2></div><p class="muted">Simple tools for comparing ideas and understanding risk.</p></div>
+    <div class="section-head"><div><p class="eyebrow">07 / INVESTMENT TOOLKIT</p><h2>Make the numbers useful</h2></div><p class="muted">Compare ideas, estimate returns, and understand risk.</p></div>
     <div class="tools-grid">
-      <div class="card tool-card"><div class="tool-number">01</div><h3>Stock comparison</h3><p>Compare up to three tickers side by side using current Finnhub quotes.</p><div class="inline-fields"><input id="compareA" value="AAPL" aria-label="First ticker"><input id="compareB" value="MSFT" aria-label="Second ticker"><input id="compareC" value="NVDA" aria-label="Third ticker"></div><button class="btn secondary full" id="compareBtn">Compare stocks</button><div id="compareOutput" class="result-box">Your comparison will appear here.</div></div>
-      <div class="card tool-card"><div class="tool-number">02</div><h3>Return calculator</h3><p>Estimate how an investment changes at a chosen percentage gain or loss.</p><label>Starting investment ($)</label><input id="investment" type="number" min="0" value="1000"><label>Estimated return (%)</label><input id="returnPct" type="number" value="12"><button class="btn secondary full" id="calcBtn">Calculate return</button><div id="calcOutput" class="result-box">Enter values to calculate.</div></div>
-      <div class="card tool-card"><div class="tool-number">03</div><h3>Risk checklist</h3><p>Review common risks before making an investment decision.</p><select id="riskSector"><option>Technology</option><option>Communication</option><option>Consumer</option><option>Finance</option><option>Healthcare</option><option>Industrial</option><option>Energy</option><option>Automotive</option><option>Gaming</option></select><button class="btn secondary full" id="riskBtn">Check key risks</button><div id="riskOutput" class="result-box">Choose a sector to see its risk checklist.</div></div>
+      <div class="card tool-card tool-wide"><div class="tool-number">01</div><h3>Stock comparison</h3><p>Compare up to three tickers: valuation, growth, margins, and a one-year price chart rebased to 100.</p><div class="inline-fields"><input id="compareA" value="AAPL" aria-label="First ticker"><input id="compareB" value="MSFT" aria-label="Second ticker"><input id="compareC" value="NVDA" aria-label="Third ticker"></div><button class="btn secondary full" id="compareBtn">Compare stocks</button><div id="compareOutput" class="result-box out-html">Your comparison will appear here.</div></div>
+      <div class="card tool-card"><div class="tool-number">02</div><h3>Return calculator</h3><p>Estimate how an investment changes at a chosen percentage gain or loss.</p><label for="investment">Starting investment ($)</label><input id="investment" type="number" min="0" value="1000"><label for="returnPct">Estimated return (%)</label><input id="returnPct" type="number" value="12"><button class="btn secondary full" id="calcBtn">Calculate return</button><div id="calcOutput" class="result-box">Enter values to calculate.</div></div>
+      <div class="card tool-card"><div class="tool-number">03</div><h3>Risk checklist</h3><p>Review common risks before making an investment decision.</p><label for="riskSector">Sector</label><select id="riskSector"></select><button class="btn secondary full" id="riskBtn">Check key risks</button><div id="riskOutput" class="result-box">Choose a sector to see its risk checklist.</div></div>
     </div>
   </section>
 
   <section class="section agent-section">
-    <div class="section-head"><div><p class="eyebrow">04 / HOW THE AGENT WORKS</p><h2>Goal → Think → Act → Observe</h2></div><p class="muted">A transparent workflow, not a black box.</p></div>
+    <div class="section-head"><div><p class="eyebrow">08 / HOW THE AGENT WORKS</p><h2>Goal → Think → Act → Observe</h2></div><p class="muted">A transparent workflow, not a black box.</p></div>
     <div class="agent-steps">
       <div class="step"><span>01</span><h3>Goal</h3><p>Understand what the user wants to learn about a company or investment idea.</p></div>
       <div class="step"><span>02</span><h3>Think</h3><p>Choose which research tool or calculation can help answer the question.</p></div>
-      <div class="step"><span>03</span><h3>Act</h3><p>Use the quote lookup, comparison, return calculator, or risk checklist.</p></div>
+      <div class="step"><span>03</span><h3>Act</h3><p>Pull quotes, metrics, news and price history, then run the analysis.</p></div>
       <div class="step"><span>04</span><h3>Observe</h3><p>Review the output, explain limitations, and identify what should be researched next.</p></div>
     </div>
   </section>
 </main>
 <footer><a class="brand" href="#"><span class="brand-mark">M</span><span>MarketMind <b>AI</b></span></a><span>Built for learning. Research carefully. Invest responsibly.</span></footer>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script src="lib.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
