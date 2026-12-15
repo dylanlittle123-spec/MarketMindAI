@@ -241,6 +241,7 @@
   });
 
   // what the 3D scene (scene.js) is allowed to use
+  $("skip3d").addEventListener("click", (e) => { e.preventDefault(); $("browserTitle").scrollIntoView({ behavior: "smooth" }); });
   window.MMApp = { stocks, priceText, loadCardQuote, openStock, toast };
 
   /* ---------------- chart helpers ---------------- */
@@ -332,7 +333,8 @@
   $("anBtn").onclick = () => analyze();
   $("anTicker").addEventListener("keydown", (e) => { if (e.key === "Enter") analyze(); });
 
-  const metricRow = (label, value, hint) => `<div class="metric"><small>${esc(label)}</small><strong>${esc(value)}</strong>${hint ? `<em>${esc(hint)}</em>` : ""}</div>`;
+  const GLOSS = { "P/E (TTM)": "Price divided by yearly earnings per share. Higher means investors pay more for each dollar of profit.", "Forward P/E": "Price divided by next year's expected earnings.", "Price / sales": "Market value divided by yearly revenue.", "Price / book": "Price compared with the company's net assets.", "EPS (TTM)": "Profit per share over the last 12 months.", "Dividend yield": "Yearly dividend as a share of the price.", "Gross margin": "Share of revenue left after the direct cost of making the product.", "Operating margin": "Share of revenue left after running the business.", "Net margin": "Share of revenue that ends up as profit.", "Return on equity": "Profit made for each dollar shareholders have invested.", "Return on assets": "Profit made for each dollar of assets.", "Debt / equity": "Borrowed money compared with shareholders' money. Higher means more debt.", "Current ratio": "Short-term assets divided by short-term bills. Above 1 is comfortable.", "Beta": "How much the stock swings compared with the market. 1 moves with it.", "Market cap": "Total value of all shares.", "52-week range": "Lowest and highest price in the past year.", "Average annual return": "The yearly growth rate that would give the same total result.", "Volatility (annualized)": "How much the price bounces around in a year.", "Worst drop (peak to trough)": "The biggest fall from a high point to a later low." };
+  const metricRow = (label, value, hint) => `<div class="metric"${GLOSS[label] ? ` tabindex="0" title="${esc(GLOSS[label])}"` : ""}><small>${esc(label)}${GLOSS[label] ? " ⓘ" : ""}</small><strong>${esc(value)}</strong>${hint ? `<em>${esc(hint)}</em>` : ""}</div>`;
 
   function quantHtml(m, price) {
     const pe = pick(m, ["peTTM", "peBasicExclExtraTTM", "peNormalizedAnnual"]);

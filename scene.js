@@ -61,7 +61,7 @@
   const sectors = [...new Set(companies.map((s) => s.sector))];
   sectors.sort((a, b) => companies.filter((s) => s.sector === b).length - companies.filter((s) => s.sector === a).length);
   const blocks = companies.map((s, i) => {
-    const side = new THREE.MeshLambertMaterial(), top = new THREE.MeshLambertMaterial();
+    const side = new THREE.MeshLambertMaterial({ transparent: true }), top = new THREE.MeshLambertMaterial({ transparent: true });
     const mesh = new THREE.Mesh(box, [side, side, top, side, side, side]);
     mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
     // opening layout: a tight 8-wide grid
@@ -185,13 +185,17 @@
       const wave = 1.4 + Math.sin(time * 1.3 + bl.a.x * 0.45 + bl.a.z * 0.6) * 0.9;
       const data = p ? 0.6 + Math.min(Math.abs(p.percent), 8) * 0.8 : 1;
       bl.h += (mix(wave, data, toMap) - bl.h) * 0.15;
+      // on the tool wheel the city settles into one tidy, faded skyline behind the cards
+      const sky = { x: (i / (blocks.length - 1) - 0.5) * 64, z: -26 };
       bl.mesh.position.lerpVectors(bl.a, bl.b, toMap);
-      bl.mesh.position.y = Math.sin(Math.PI * toMap) * (2 + (i % 5)) + (bl === hover || bl === picked ? 0.8 : 0) - toRing * (3 + (i % 4));
-      bl.mesh.scale.y = bl.h * (1 - toRing * 0.6);
+      bl.mesh.position.x = mix(bl.mesh.position.x, sky.x, toRing); bl.mesh.position.z = mix(bl.mesh.position.z, sky.z, toRing);
+      bl.mesh.position.y = (Math.sin(Math.PI * toMap) * (2 + (i % 5)) + (bl === hover || bl === picked ? 0.8 : 0)) * (1 - toRing);
+      bl.mesh.scale.y = mix(bl.h, 2 + ((i * 7) % 5) * 0.9, toRing);
+      bl.side.opacity = bl.top.opacity = 1 - toRing * 0.7;
       paint(bl);
     });
     names.forEach((n) => { n.material.opacity = clamp((toMap - 0.7) / 0.3) * (1 - toRing); });
-    city.rotation.y = mix(-0.55 + Math.sin(time * 0.15) * 0.12, 0, toMap) + spin * toMap + toRing * 0.9;
+    city.rotation.y = (mix(-0.55 + Math.sin(time * 0.15) * 0.12, 0, toMap) + spin * toMap) * (1 - toRing);
     const camY = mix(mix(15, 27 + narrow * 30, toMap), 26, toRing), camZ = mix(mix(27 + narrow * 22, 25 + narrow * 34, toMap), 46, toRing);
     camera.position.set(0, camY, camZ);
     camera.lookAt(mix(w > 850 ? -5 : 0, w > 850 ? -3 : 0, toMap) * (1 - toRing), mix(mix(3.5, 0, toMap), 6, toRing), 0);
