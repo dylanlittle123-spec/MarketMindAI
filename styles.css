@@ -135,3 +135,4 @@ footer{padding:28px max(20px,calc((100% - 1180px)/2));background:var(--ink);colo
 .flat .cue{display:none}
 @media(max-width:850px){.quick-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.quick-grid{grid-template-columns:1fr}.cue{display:none}}
+.slogan{margin:0 0 10px;font:900 clamp(20px,2.4vw,30px)/1 var(--display);color:var(--gold);text-shadow:0 2px 12px #0b0f45}
