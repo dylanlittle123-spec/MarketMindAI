@@ -65,53 +65,207 @@
   ].map(([ticker, name, sector]) => ({ ticker, name, sector }));
 
   const safeId = (s) => s.replace(/[^a-z0-9]/gi, "");
-  const priceText = {}; // ticker -> {price, line}
+  const priceText = {}; // ticker -> {price, line, percent, up}
+  const NYSE = new Set(["LLY", "JNJ", "UNH", "CAT", "PLD", "BRK.B", "JPM", "V", "XOM", "CVX", "DIS"]);
+  stocks.forEach((s) => { s.exchange = NYSE.has(s.ticker) ? "NYSE" : "NASDAQ"; });
+  let exchange = "NASDAQ", selected = "NVDA", previewRun = 0;
 
+  /* ---------------- tabs ---------------- */
+  const tabs = $("tabs"), glide = tabs.querySelector(".tab-glide");
+  function moveGlide() {
+    const on = tabs.querySelector("a.on"); if (!on) return;
+    glide.style.width = on.offsetWidth + "px"; glide.style.transform = `translateX(${on.offsetLeft}px)`;
+  }
+  function showView(id) {
+    const name = id === "research" ? "analyze" : document.querySelector(`[data-view="${id}"]`) ? id : "markets";
+    document.querySelectorAll(".view").forEach((v) => { v.hidden = v.dataset.view !== name; });
+    tabs.querySelectorAll("a").forEach((x) => { const on = x.dataset.tab === name; x.classList.toggle("on", on); if (on) x.setAttribute("aria-current", "page"); else x.removeAttribute("aria-current"); });
+    moveGlide();
+    if (id === "research") $("research").scrollIntoView(); else window.scrollTo(0, 0);
+  }
+  function go(id) { if (location.hash === "#" + id) showView(id); else location.hash = id; }
+  window.addEventListener("hashchange", () => showView(location.hash.slice(1)));
+  window.addEventListener("resize", moveGlide);
+  if (document.fonts) document.fonts.ready.then(moveGlide);
+
+  /* ---------------- stock browser ---------------- */
+  const saved = new Set(store.get("mm_saved", []));
   function sectorList() { return [...new Set(stocks.map((s) => s.sector))].sort(); }
+  const inExchange = (s) => exchange === "all" || (exchange === "saved" ? saved.has(s.ticker) : s.exchange === exchange || s.exchange === "Added");
   function fillSectorFilter() {
+    const current = $("sectorFilter").value || "all";
+    const pool = stocks.filter(inExchange);
+    const names = sectorList().filter((n) => pool.some((s) => s.sector === n));
+    const value = names.includes(current) ? current : "all";
     $("sectorFilter").innerHTML = '<option value="all">All sectors</option>' + sectorList().map((s) => `<option>${esc(s)}</option>`).join("");
+    $("sectorFilter").value = value;
+    $("sectorBar").innerHTML = ["all", ...names].map((n) => `<button data-sector="${esc(n)}" class="${n === value ? "on" : ""}" aria-pressed="${n === value}">${n === "all" ? "All sectors" : esc(n)} <em>${n === "all" ? pool.length : pool.filter((s) => s.sector === n).length}</em></button>`).join("");
+  }
+  const moveClass = (p) => (p ? (p.up ? "up" : "down") : "");
+  function visibleStocks() {
+    const query = $("stockSearch").value.trim().toLowerCase(), sector = $("sectorFilter").value, sort = $("sortBy").value;
+    const list = stocks.filter((s) => inExchange(s) && (s.ticker.toLowerCase().includes(query) || s.name.toLowerCase().includes(query)) && (sector === "all" || s.sector === sector));
+    if (sort === "ticker" || sort === "name") list.sort((x, y) => x[sort].localeCompare(y[sort]));
+    if (sort === "move") { const m = (s) => (priceText[s.ticker] ? Math.abs(priceText[s.ticker].percent) : -1); list.sort((x, y) => m(y) - m(x)); }
+    return list;
   }
   function renderStocks() {
-    const query = $("stockSearch").value.toLowerCase(), sector = $("sectorFilter").value;
-    const list = stocks.filter((s) => (s.ticker.toLowerCase().includes(query) || s.name.toLowerCase().includes(query)) && (sector === "all" || s.sector === sector));
+    const list = visibleStocks();
+    if (list.length && !list.some((s) => s.ticker === selected)) selected = list[0].ticker;
     $("stockGrid").innerHTML = list.map((s) => {
-      const p = priceText[s.ticker];
-      return `<article class="stock-card" tabindex="0" role="button" data-ticker="${esc(s.ticker)}" aria-label="Analyze ${esc(s.name)}"><div class="stock-top"><span class="ticker">${esc(s.ticker)}</span><span class="sector">${esc(s.sector)}</span></div><div class="company">${esc(s.name)}</div><div class="quote" id="price-${safeId(s.ticker)}">${p ? esc(p.price) : "—"}</div><div class="quote-note">${p ? esc(p.line) : "Click to analyze"}</div></article>`;
-    }).join("") || "<p class='muted'>No matching companies.</p>";
+      const p = priceText[s.ticker], on = s.ticker === selected;
+      return `<article class="stock-card${on ? " on" : ""}" tabindex="${on ? 0 : -1}" role="option" aria-selected="${on}" data-ticker="${esc(s.ticker)}"><span class="ticker">${esc(s.ticker)}</span><span class="company">${esc(s.name)}</span><span class="sector">${esc(s.sector)}</span><span class="quote" id="price-${safeId(s.ticker)}">${p ? esc(p.price) : ""}</span><span class="quote-note ${moveClass(p)}">${p ? esc(p.line) : ""}</span></article>`;
+    }).join("") || `<p class="none">${exchange === "saved" && !saved.size ? "Nothing saved yet. Pick a stock and press Save." : "No companies match. Clear the filter or add the ticker below."}</p>`;
+    renderPreview();
+  }
+  function sparkline(values) {
+    const min = Math.min(...values), span = Math.max(...values) - min || 1;
+    const pts = values.map((v, i) => `${((i / (values.length - 1 || 1)) * 300).toFixed(1)},${(80 - ((v - min) / span) * 72).toFixed(1)}`).join(" ");
+    return `<svg viewBox="0 0 300 88" preserveAspectRatio="none" role="img" aria-label="One month price trend" class="spark ${values[values.length - 1] >= values[0] ? "rise" : "fall"}"><polyline points="${pts}" pathLength="1"/></svg>`;
+  }
+  let previewTimer, previewShown = "";
+  function renderPreview() {
+    const box = $("preview"), s = stocks.find((x) => x.ticker === selected);
+    box.hidden = !s || !visibleStocks().length;
+    if (box.hidden) { previewShown = ""; return; }
+    const p = priceText[s.ticker], key = s.ticker + saved.has(s.ticker) + (p ? p.price + p.line : "");
+    if (key === previewShown) return;
+    previewShown = key;
+    box.innerHTML = `<div class="pv-id"><h3>${esc(s.ticker)}</h3><p>${esc(s.name)}<br><span>${esc(s.sector)}${s.exchange === "Added" ? "" : ", " + (s.exchange === "NASDAQ" ? "Nasdaq" : "NYSE")}</span></p></div>
+      <div class="pv-price"><strong>${p ? esc(p.price) : "…"}</strong><span class="${moveClass(p)}">${p ? esc(p.line) + " today" : ""}</span></div>
+      <div class="pv-chart" id="pvChart"></div>
+      <button class="btn primary full" data-act="analyze">Analyze ${esc(s.ticker)}</button>
+      <div class="pv-actions"><button class="btn ghost" data-act="news">News</button><button class="btn ghost" data-act="compare">Compare</button><button class="btn ghost" data-act="save" aria-pressed="${saved.has(s.ticker)}">${saved.has(s.ticker) ? "Saved ✓" : "Save"}</button></div>`;
+    // wait a moment so arrowing through the list does not fire a request per row
+    clearTimeout(previewTimer);
+    const run = ++previewRun;
+    previewTimer = setTimeout(async () => {
+      if (!priceText[s.ticker]) await loadCardQuote(s.ticker);
+      try {
+        const d = await getChart(s.ticker, "1mo");
+        if (run === previewRun && $("pvChart") && d.c && d.c.length > 1) $("pvChart").innerHTML = sparkline(d.c) + "<small>Past month</small>";
+      } catch (e) { if (run === previewRun && $("pvChart")) $("pvChart").innerHTML = "<small>Price history is unavailable right now.</small>"; }
+      if (run === previewRun && !priceText[s.ticker]) { const el = box.querySelector(".pv-price strong"); if (el) el.textContent = "Price unavailable"; }
+    }, 250);
+  }
+  function selectStock(t, focus) {
+    selected = t;
+    document.querySelectorAll(".stock-card").forEach((c) => { const on = c.dataset.ticker === t; c.classList.toggle("on", on); c.setAttribute("aria-selected", on); c.tabIndex = on ? 0 : -1; if (on && focus) c.focus(); });
+    renderPreview();
   }
   function openStock(t) {
     $("anTicker").value = t; $("researchTicker").value = t; $("newsTicker").value = t;
-    $("analyze").scrollIntoView({ behavior: "smooth" });
+    go("analyze");
     analyze(t);
   }
-  $("stockGrid").addEventListener("click", (e) => { const c = e.target.closest(".stock-card"); if (c) openStock(c.dataset.ticker); });
-  $("stockGrid").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("stock-card")) { e.preventDefault(); openStock(e.target.dataset.ticker); } });
+  $("stockGrid").addEventListener("click", (e) => { const c = e.target.closest(".stock-card"); if (c) selectStock(c.dataset.ticker); });
+  $("stockGrid").addEventListener("dblclick", (e) => { const c = e.target.closest(".stock-card"); if (c) openStock(c.dataset.ticker); });
+  $("stockGrid").addEventListener("keydown", (e) => {
+    const c = e.target.closest(".stock-card"); if (!c) return;
+    if (e.key === "Enter") { e.preventDefault(); openStock(c.dataset.ticker); return; }
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key]; if (!step) return;
+    e.preventDefault();
+    const next = step > 0 ? c.nextElementSibling : c.previousElementSibling;
+    if (next) selectStock(next.dataset.ticker, true);
+  });
+  $("preview").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-act]"); if (!b) return;
+    const act = b.dataset.act, t = selected;
+    if (act === "analyze") openStock(t);
+    if (act === "news") { $("newsTicker").value = t; go("news"); loadNews("company"); }
+    if (act === "compare") {
+      const ids = ["compareA", "compareB", "compareC"];
+      const rest = ids.map((i) => $(i).value.trim().toUpperCase()).filter((v) => v && v !== t);
+      [t, ...rest].slice(0, 3).forEach((v, i) => { $(ids[i]).value = v; });
+      go("tools"); toast(t + " added to comparison.");
+    }
+    if (act === "save") { if (saved.has(t)) saved.delete(t); else saved.add(t); store.set("mm_saved", [...saved]); fillSectorFilter(); renderStocks(); }
+  });
+  function pressSeg(el, b) { el.querySelectorAll("button").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); }
+  $("exchangeSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-ex]"); if (!b) return; exchange = b.dataset.ex; pressSeg($("exchangeSeg"), b); fillSectorFilter(); renderStocks(); });
+  $("viewSeg").addEventListener("click", (e) => { const b = e.target.closest("[data-v]"); if (!b) return; pressSeg($("viewSeg"), b); $("stockGrid").className = "stock-grid " + b.dataset.v; store.set("mm_view", b.dataset.v); });
+  $("sectorBar").addEventListener("click", (e) => { const b = e.target.closest("[data-sector]"); if (!b) return; $("sectorFilter").value = b.dataset.sector; fillSectorFilter(); renderStocks(); });
   $("stockSearch").addEventListener("input", renderStocks);
-  $("sectorFilter").addEventListener("change", renderStocks);
-  $("addTicker").onclick = () => {
+  $("sortBy").addEventListener("change", renderStocks);
+  function addTicker() {
     const t = $("customTicker").value.trim().toUpperCase();
     if (!TICKER_RE.test(t)) { toast("Enter a valid ticker, like COST."); return; }
-    if (!stocks.some((s) => s.ticker === t)) stocks.unshift({ ticker: t, name: t, sector: "Other" });
-    fillSectorFilter();
-    $("stockSearch").value = t; $("sectorFilter").value = "all";
-    renderStocks(); $("customTicker").value = "";
-    loadCardQuote(t);
-  };
+    if (!stocks.some((s) => s.ticker === t)) stocks.unshift({ ticker: t, name: t, sector: "Other", exchange: "Added" });
+    const s = stocks.find((x) => x.ticker === t);
+    if (!inExchange(s)) { exchange = "all"; pressSeg($("exchangeSeg"), $("exchangeSeg").querySelector('[data-ex="all"]')); }
+    $("stockSearch").value = ""; $("sectorFilter").value = "all"; selected = t;
+    fillSectorFilter(); renderStocks(); $("customTicker").value = "";
+    const el = document.querySelector(`.stock-card[data-ticker="${t}"]`); if (el) el.scrollIntoView({ block: "nearest" });
+  }
+  $("addTicker").onclick = addTicker;
+  $("customTicker").addEventListener("keydown", (e) => { if (e.key === "Enter") addTicker(); });
   async function loadCardQuote(t) {
     try {
       const qt = await getQuote(t);
-      priceText[t] = { price: "$" + qt.price.toFixed(2), line: (qt.change >= 0 ? "+" : "") + qt.change.toFixed(2) + " (" + qt.percent.toFixed(2) + "%)" };
+      priceText[t] = { price: "$" + qt.price.toFixed(2), percent: qt.percent, up: qt.change >= 0, line: (qt.change >= 0 ? "▲ " : "▼ ") + Math.abs(qt.percent).toFixed(2) + "%" };
       const el = $("price-" + safeId(t));
-      if (el) { el.textContent = priceText[t].price; el.nextElementSibling.textContent = priceText[t].line; }
-    } catch (e) { /* leave the card as is */ }
+      if (el) { el.textContent = priceText[t].price; el.nextElementSibling.textContent = priceText[t].line; el.nextElementSibling.className = "quote-note " + moveClass(priceText[t]); }
+      if (t === selected) renderPreview();
+    } catch (e) { /* leave the row as is */ }
   }
   $("loadPrices").onclick = async () => {
-    const shown = [...document.querySelectorAll(".stock-card")].slice(0, 12).map((c) => c.dataset.ticker);
-    if (!shown.length) return;
+    const shown = visibleStocks().filter((s) => !priceText[s.ticker]).slice(0, 12).map((s) => s.ticker);
+    if (!shown.length) { toast("Prices are already loaded for this list."); return; }
     $("loadPrices").disabled = true; toast("Loading prices…");
     for (const t of shown) { await loadCardQuote(t); await new Promise((r) => setTimeout(r, 400)); }
     $("loadPrices").disabled = false;
+    if ($("sortBy").value === "move") renderStocks();
   };
+
+  /* ---------------- home search ---------------- */
+  const hero = $("heroInput"), sug = $("heroSuggest");
+  const matches = (v) => (v ? stocks.filter((s) => s.ticker.toLowerCase().startsWith(v) || s.name.toLowerCase().includes(v)).sort((x, y) => Number(y.ticker.toLowerCase().startsWith(v)) - Number(x.ticker.toLowerCase().startsWith(v))).slice(0, 6) : []);
+  hero.addEventListener("input", () => {
+    const m = matches(hero.value.trim().toLowerCase());
+    sug.innerHTML = m.map((s) => `<button type="button" role="option" data-t="${esc(s.ticker)}"><b>${esc(s.ticker)}</b><span>${esc(s.name)}</span></button>`).join("");
+    sug.hidden = !m.length;
+  });
+  sug.addEventListener("click", (e) => { const b = e.target.closest("[data-t]"); if (b) { sug.hidden = true; hero.value = ""; openStock(b.dataset.t); } });
+  $("heroForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const v = hero.value.trim(); if (!v) { hero.focus(); return; }
+    const exact = stocks.find((s) => s.ticker === v.toUpperCase()), first = matches(v.toLowerCase())[0];
+    const t = exact ? exact.ticker : first ? first.ticker : v.toUpperCase();
+    if (!TICKER_RE.test(t)) { toast("Enter a ticker, like NVDA."); return; }
+    sug.hidden = true; hero.value = ""; openStock(t);
+  });
+  document.addEventListener("click", (e) => { if (!e.target.closest("#heroForm")) sug.hidden = true; });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") sug.hidden = true;
+    if (e.key === "/" && !/input|textarea|select/i.test(e.target.tagName)) { e.preventDefault(); go("markets"); setTimeout(() => hero.focus(), 0); }
+  });
+
+  /* ---------------- hero backdrop: price lines that bend toward the pointer ---------------- */
+  (function () {
+    const cv = $("heroCanvas"), ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let mx = -999, my = -999, w = 0, h = 0, time = 0;
+    function size() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; w = r.width; h = r.height; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
+    function draw() {
+      ctx.clearRect(0, 0, w, h);
+      [["#8f7dff", 0.55, 0], ["#4fe3c1", 0.45, 2.1], ["#ff8fa3", 0.25, 4.2]].forEach(([color, alpha, phase], n) => {
+        ctx.beginPath();
+        for (let x = 0; x <= w + 8; x += 8) {
+          let y = h * (0.86 - (x / w) * 0.34) + Math.sin(x * 0.011 + time + phase) * 20 + Math.sin(x * 0.037 - time * 1.7 + phase) * 9 + n * 14;
+          const pull = Math.exp(-((x - mx) ** 2) / 14000);
+          if (my > 0) y += (my - y) * pull * 0.3;
+          if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+        }
+        ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 2; ctx.stroke();
+      });
+      ctx.globalAlpha = 1;
+    }
+    function frame() { if (cv.offsetParent && !document.hidden) { if (Math.abs(cv.clientWidth - w) > 1) size(); time += 0.008; draw(); } requestAnimationFrame(frame); }
+    cv.parentElement.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
+    cv.parentElement.addEventListener("pointerleave", () => { mx = -999; my = -999; });
+    size();
+    if (still) { draw(); window.addEventListener("resize", () => { size(); draw(); }); } else requestAnimationFrame(frame);
+  })();
 
   /* ---------------- chart helpers ---------------- */
   function hoverify(container, series, meta, fmt) {
@@ -159,7 +313,7 @@
   function addNote(text) {
     nb.value = (nb.value.trim() ? nb.value.replace(/\s+$/, "") + "\n" : "") + text + "\n";
     updateNoteCount();
-    toast("Added to your notebook (News section). Fill in the blanks in your own words.");
+    toast("Added to your notebook (News tab). Fill in the blanks in your own words.");
   }
   nb.addEventListener("input", updateNoteCount);
   $("noteClear").onclick = () => { if (!nb.value || confirm("Clear your notebook?")) { nb.value = ""; updateNoteCount(); } };
@@ -265,7 +419,7 @@
 
     <div class="an-grid">
       <div class="card"><div class="chart-head"><h4>Price history <span class="muted small" id="anChgLabel"></span></h4><div class="range-btns" id="anRanges">${["1mo", "6mo", "1y", "5y", "10y"].map((r) => `<button class="chip${r === "1y" ? " on" : ""}" data-range="${r}">${r.replace("mo", "M").replace("y", "Y")}</button>`).join("")}</div></div><div class="chart-box" id="anChart"><div class="empty-state">Loading chart…</div></div></div>
-      <div class="card"><h4>Quantitative signals</h4><div id="anSignals">${signalsHtml(M, Q && Q.price, null)}</div>${rec ? `<h4 style="margin-top:18px">Analyst ratings <span class="muted small">(${esc(rec.period || "latest")}, ${recTotal} analysts)</span></h4><div class="recbar" role="img" aria-label="Strong buy ${rec.strongBuy}, buy ${rec.buy}, hold ${rec.hold}, sell ${rec.sell}, strong sell ${rec.strongSell}">${[["strongBuy", "#72e0d1"], ["buy", "#4fb8aa"], ["hold", "#7a8ba3"], ["sell", "#d99a4a"], ["strongSell", "#c2703a"]].map(([k, c]) => rec[k] ? `<i style="width:${(rec[k] / recTotal) * 100}%;background:${c}" title="${k}: ${rec[k]}"></i>` : "").join("")}</div><p class="tiny muted">Strong buy ${rec.strongBuy} · Buy ${rec.buy} · Hold ${rec.hold} · Sell ${rec.sell} · Strong sell ${rec.strongSell}</p>` : ""}</div>
+      <div class="card"><h4>Quantitative signals</h4><div id="anSignals">${signalsHtml(M, Q && Q.price, null)}</div>${rec ? `<h4 style="margin-top:18px">Analyst ratings <span class="muted small">(${esc(rec.period || "latest")}, ${recTotal} analysts)</span></h4><div class="recbar" role="img" aria-label="Strong buy ${rec.strongBuy}, buy ${rec.buy}, hold ${rec.hold}, sell ${rec.sell}, strong sell ${rec.strongSell}">${[["strongBuy", "#4fe3c1"], ["buy", "#35b59c"], ["hold", "#7f83b0"], ["sell", "#e8958a"], ["strongSell", "#ff7a8a"]].map(([k, c]) => rec[k] ? `<i style="width:${(rec[k] / recTotal) * 100}%;background:${c}" title="${k}: ${rec[k]}"></i>` : "").join("")}</div><p class="tiny muted">Strong buy ${rec.strongBuy} · Buy ${rec.buy} · Hold ${rec.hold} · Sell ${rec.sell} · Strong sell ${rec.strongSell}</p>` : ""}</div>
     </div>
 
     <div class="card"><h3 class="sub">The numbers</h3>${quantHtml(M, Q && Q.price)}</div>
@@ -500,7 +654,7 @@
       out.textContent = "GOAL → " + qn + "\n\nTHINK → Gemini searched the web and drafted a report.\n\nACT → Research request completed.\n\nOBSERVE → Verify all claims with company filings and reliable sources.\n\n" + d.text;
       out.insertAdjacentHTML("beforeend", linksHtml(d.links));
     } catch (e) { out.textContent = "AI research unavailable: " + e.message + "\n\nFallback analysis:\n" + builtInResearch(t, qn); }
-    finally { $("runResearch").disabled = false; $("runResearch").innerHTML = 'Run research <span>↗</span>'; }
+    finally { $("runResearch").disabled = false; $("runResearch").textContent = "Run research"; }
   };
 
   /* ---------------- compare ---------------- */
@@ -556,6 +710,8 @@
   };
 
   /* ---------------- start ---------------- */
+  if (store.get("mm_view") === "tiles") $("viewSeg").querySelector('[data-v="tiles"]').click();
   fillSectorFilter();
   renderStocks();
+  showView(location.hash.slice(1));
 })();
