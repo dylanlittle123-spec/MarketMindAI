@@ -16,12 +16,13 @@ A free, static stock and ETF research site for a Principles of Investing class. 
 - `styles.css` — design and responsive layout
 - `lib.js` — pure helper functions (stats, formatting, SVG charts, signals)
 - `app.js` — page logic and data calls
+- `scene.js` — 3D city, scroll story and tilt effects (uses three.js from jsDelivr)
 - `worker.js` — the Cloudflare Worker (copy into Cloudflare; it does not run on GitHub Pages)
 
 ## Publish with GitHub Pages
 
 1. Open the repository, then **Add file → Upload files**.
-2. Upload `index.html`, `styles.css`, `lib.js`, `app.js`, `worker.js`, `README.md` (the files themselves, not a ZIP). Replace the old ones.
+2. Upload `index.html`, `styles.css`, `lib.js`, `app.js`, `scene.js`, `worker.js`, `README.md` (the files themselves, not a ZIP). Replace the old ones.
 3. **Commit changes**. **Settings → Pages**: Deploy from branch `main`, folder `/ (root)`.
 
 ## Update the Cloudflare Worker (required for the new features)

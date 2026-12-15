@@ -240,32 +240,8 @@
     if (e.key === "/" && !/input|textarea|select/i.test(e.target.tagName)) { e.preventDefault(); go("markets"); setTimeout(() => hero.focus(), 0); }
   });
 
-  /* ---------------- hero backdrop: price lines that bend toward the pointer ---------------- */
-  (function () {
-    const cv = $("heroCanvas"), ctx = cv.getContext && cv.getContext("2d"); if (!ctx) return;
-    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    let mx = -999, my = -999, w = 0, h = 0, time = 0;
-    function size() { const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; w = r.width; h = r.height; cv.width = w * d; cv.height = h * d; ctx.setTransform(d, 0, 0, d, 0, 0); }
-    function draw() {
-      ctx.clearRect(0, 0, w, h);
-      [["#8f7dff", 0.55, 0], ["#4fe3c1", 0.45, 2.1], ["#ff8fa3", 0.25, 4.2]].forEach(([color, alpha, phase], n) => {
-        ctx.beginPath();
-        for (let x = 0; x <= w + 8; x += 8) {
-          let y = h * (0.86 - (x / w) * 0.34) + Math.sin(x * 0.011 + time + phase) * 20 + Math.sin(x * 0.037 - time * 1.7 + phase) * 9 + n * 14;
-          const pull = Math.exp(-((x - mx) ** 2) / 14000);
-          if (my > 0) y += (my - y) * pull * 0.3;
-          if (x) ctx.lineTo(x, y); else ctx.moveTo(x, y);
-        }
-        ctx.strokeStyle = color; ctx.globalAlpha = alpha; ctx.lineWidth = 2; ctx.stroke();
-      });
-      ctx.globalAlpha = 1;
-    }
-    function frame() { if (cv.offsetParent && !document.hidden) { if (Math.abs(cv.clientWidth - w) > 1) size(); time += 0.008; draw(); } requestAnimationFrame(frame); }
-    cv.parentElement.addEventListener("pointermove", (e) => { const r = cv.getBoundingClientRect(); mx = e.clientX - r.left; my = e.clientY - r.top; });
-    cv.parentElement.addEventListener("pointerleave", () => { mx = -999; my = -999; });
-    size();
-    if (still) { draw(); window.addEventListener("resize", () => { size(); draw(); }); } else requestAnimationFrame(frame);
-  })();
+  // what the 3D scene (scene.js) is allowed to use
+  window.MMApp = { stocks, priceText, loadCardQuote, openStock, toast };
 
   /* ---------------- chart helpers ---------------- */
   function hoverify(container, series, meta, fmt) {
@@ -419,7 +395,7 @@
 
     <div class="an-grid">
       <div class="card"><div class="chart-head"><h4>Price history <span class="muted small" id="anChgLabel"></span></h4><div class="range-btns" id="anRanges">${["1mo", "6mo", "1y", "5y", "10y"].map((r) => `<button class="chip${r === "1y" ? " on" : ""}" data-range="${r}">${r.replace("mo", "M").replace("y", "Y")}</button>`).join("")}</div></div><div class="chart-box" id="anChart"><div class="empty-state">Loading chart…</div></div></div>
-      <div class="card"><h4>Quantitative signals</h4><div id="anSignals">${signalsHtml(M, Q && Q.price, null)}</div>${rec ? `<h4 style="margin-top:18px">Analyst ratings <span class="muted small">(${esc(rec.period || "latest")}, ${recTotal} analysts)</span></h4><div class="recbar" role="img" aria-label="Strong buy ${rec.strongBuy}, buy ${rec.buy}, hold ${rec.hold}, sell ${rec.sell}, strong sell ${rec.strongSell}">${[["strongBuy", "#4fe3c1"], ["buy", "#35b59c"], ["hold", "#7f83b0"], ["sell", "#e8958a"], ["strongSell", "#ff7a8a"]].map(([k, c]) => rec[k] ? `<i style="width:${(rec[k] / recTotal) * 100}%;background:${c}" title="${k}: ${rec[k]}"></i>` : "").join("")}</div><p class="tiny muted">Strong buy ${rec.strongBuy} · Buy ${rec.buy} · Hold ${rec.hold} · Sell ${rec.sell} · Strong sell ${rec.strongSell}</p>` : ""}</div>
+      <div class="card"><h4>Quantitative signals</h4><div id="anSignals">${signalsHtml(M, Q && Q.price, null)}</div>${rec ? `<h4 style="margin-top:18px">Analyst ratings <span class="muted small">(${esc(rec.period || "latest")}, ${recTotal} analysts)</span></h4><div class="recbar" role="img" aria-label="Strong buy ${rec.strongBuy}, buy ${rec.buy}, hold ${rec.hold}, sell ${rec.sell}, strong sell ${rec.strongSell}">${[["strongBuy", "#00855a"], ["buy", "#58b894"], ["hold", "#a9adc9"], ["sell", "#f0917f"], ["strongSell", "#d6341f"]].map(([k, c]) => rec[k] ? `<i style="width:${(rec[k] / recTotal) * 100}%;background:${c}" title="${k}: ${rec[k]}"></i>` : "").join("")}</div><p class="tiny muted">Strong buy ${rec.strongBuy} · Buy ${rec.buy} · Hold ${rec.hold} · Sell ${rec.sell} · Strong sell ${rec.strongSell}</p>` : ""}</div>
     </div>
 
     <div class="card"><h3 class="sub">The numbers</h3>${quantHtml(M, Q && Q.price)}</div>

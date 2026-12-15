@@ -3,11 +3,11 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0e1030">
+  <meta name="theme-color" content="#1c28d9">
   <title>MarketMind AI: Stock Research</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;900&family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
@@ -17,17 +17,33 @@
 </header>
 <main>
 <div class="view" data-view="markets">
-  <section class="hero" id="markets">
-    <canvas id="heroCanvas" aria-hidden="true"></canvas>
-    <h1>Read the market. Then make your case.</h1>
-    <p class="hero-sub">Search a company to see its numbers, its story and the latest news in one place.</p>
-    <form class="command" id="heroForm" role="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
-      <input id="heroInput" autocomplete="off" placeholder="Ticker or company, like NVDA or Costco" aria-label="Search a ticker or company" aria-controls="heroSuggest">
-      <kbd>/</kbd>
-      <button class="btn primary">Analyze</button>
-      <div class="suggest" id="heroSuggest" role="listbox" hidden></div>
-    </form>
+  <section class="story" id="markets">
+    <div class="stage" id="stage">
+      <div class="giant" aria-hidden="true">MARKET<br>MIND</div>
+      <canvas id="scene" aria-label="3D map of companies. The stock list below has the same companies." role="img"></canvas>
+      <div class="chapter c1">
+        <h1>Walk through the market.</h1>
+        <p>Every block is a company. Scroll to explore, or search for one now.</p>
+        <form class="command" id="heroForm" role="search">
+          <input id="heroInput" autocomplete="off" placeholder="Search NVDA, Costco…" aria-label="Search a ticker or company" aria-controls="heroSuggest">
+          <button class="btn primary">Analyze</button>
+          <div class="suggest" id="heroSuggest" role="listbox" hidden></div>
+        </form>
+      </div>
+      <div class="chapter c2">
+        <h2>Sorted by sector</h2>
+        <p>Drag to spin the city. Click a block to open that company.</p>
+        <button class="btn primary" id="lightUp">Show today's moves</button>
+        <p class="legend3d" id="legend3d">Load live prices to make taller blocks mean bigger moves today. Green is up, red is down.</p>
+      </div>
+      <div class="chapter c3">
+        <h2>Pick your tool</h2>
+        <div class="ring-wrap"><div class="ring" id="ring"><a class="face" href="#analyze" style="--i:0"><h3>Analyze</h3><p>Price history, valuation, growth, peers and the company's story.</p><span>Open Analyze</span></a><a class="face" href="#news" style="--i:1"><h3>News</h3><p>Turn headlines into reasons and keep them in your notebook.</p><span>Open News</span></a><a class="face" href="#etf" style="--i:2"><h3>ETF Lab</h3><p>Ten-year returns, holdings, risks and your project checklist.</p><span>Open ETF Lab</span></a><a class="face" href="#class" style="--i:3"><h3>Class</h3><p>Assignment guides and a coach that explains what's being asked.</p><span>Open Class</span></a><a class="face" href="#tools" style="--i:4"><h3>Tools</h3><p>Compare stocks, estimate returns and check risks.</p><span>Open Tools</span></a><a class="face" href="#research" style="--i:5"><h3>Ask AI</h3><p>Put any question about a company to the research desk.</p><span>Open Ask AI</span></a></div></div>
+      </div>
+      <div class="picked" id="picked" hidden></div>
+      <div class="tip3d" id="tip3d" hidden></div>
+      <div class="rail" aria-hidden="true"><i id="railFill"></i></div>
+    </div>
   </section>
 
   <section class="browser" aria-labelledby="browserTitle">
@@ -191,5 +207,7 @@
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="lib.js"></script>
 <script src="app.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script src="scene.js"></script>
 </body>
 </html>

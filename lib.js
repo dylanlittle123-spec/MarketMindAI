@@ -111,7 +111,7 @@
   };
 
   /* ---------- SVG charts (no external libraries) ---------- */
-  const COLORS = ["#4fe3c1", "#ffc46b", "#8f7dff", "#ff8fc7"];
+  const COLORS = ["#1c28d9", "#d97f00", "#00855a", "#a12fb5"];
   L.COLORS = COLORS;
 
   L.niceTicks = (min, max, count = 4) => {
@@ -147,18 +147,18 @@
     const Y = (v) => H - P.b - ((v - ymin) / (ymax - ymin || 1)) * (H - P.t - P.b);
     const fmtY = opts.fmtY || ((v) => L.num(v, v >= 100 ? 0 : 2));
     let g = "";
-    ticks.forEach((tk) => { g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(tk).toFixed(1)}" y2="${Y(tk).toFixed(1)}" stroke="#2c3064" stroke-width="1"/><text x="${P.l - 8}" y="${(Y(tk) + 4).toFixed(1)}" text-anchor="end" fill="#a3a6cf" font-size="11">${L.esc(fmtY(tk))}</text>`; });
+    ticks.forEach((tk) => { g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(tk).toFixed(1)}" y2="${Y(tk).toFixed(1)}" stroke="#dcdff0" stroke-width="1"/><text x="${P.l - 8}" y="${(Y(tk) + 4).toFixed(1)}" text-anchor="end" fill="#555a85" font-size="11">${L.esc(fmtY(tk))}</text>`; });
     const span = L.yearsBetween(tmin, tmax);
     for (let i = 0; i <= 4; i++) {
       const ts = tmin + ((tmax - tmin) * i) / 4;
-      g += `<text x="${X(ts).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}" fill="#a3a6cf" font-size="11">${L.dateLabel(ts, span)}</text>`;
+      g += `<text x="${X(ts).toFixed(1)}" y="${H - 8}" text-anchor="${i === 0 ? "start" : i === 4 ? "end" : "middle"}" fill="#555a85" font-size="11">${L.dateLabel(ts, span)}</text>`;
     }
     series.forEach((s, i) => {
       const d = s.t.map((t, j) => (j ? "L" : "M") + X(t).toFixed(1) + " " + Y(s.v[j]).toFixed(1)).join("");
       g += `<path d="${d}" fill="none" stroke="${COLORS[i % COLORS.length]}" stroke-width="2" stroke-linejoin="round"/>`;
     });
     const label = opts.label || "Line chart";
-    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.esc(label)}" class="chart-svg" preserveAspectRatio="xMidYMid meet">${g}<line class="hover-line" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" stroke="#a3a6cf" stroke-dasharray="3 3" style="display:none"/></svg>`;
+    const svg = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.esc(label)}" class="chart-svg" preserveAspectRatio="xMidYMid meet">${g}<line class="hover-line" x1="0" x2="0" y1="${P.t}" y2="${H - P.b}" stroke="#555a85" stroke-dasharray="3 3" style="display:none"/></svg>`;
     return { svg, meta: { W, H, P, tmin, tmax, ymin, ymax } };
   };
 
@@ -171,14 +171,14 @@
     const Y = (v) => H - P.b - ((v - ymin) / (ymax - ymin || 1)) * (H - P.t - P.b);
     const bw = (W - P.l - P.r) / items.length;
     let g = "";
-    ticks.forEach((tk) => { g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(tk).toFixed(1)}" y2="${Y(tk).toFixed(1)}" stroke="${tk === 0 ? "#6468a0" : "#2c3064"}"/><text x="${P.l - 6}" y="${(Y(tk) + 4).toFixed(1)}" text-anchor="end" fill="#a3a6cf" font-size="11">${tk}%</text>`; });
+    ticks.forEach((tk) => { g += `<line x1="${P.l}" x2="${W - P.r}" y1="${Y(tk).toFixed(1)}" y2="${Y(tk).toFixed(1)}" stroke="${tk === 0 ? "#8d91b8" : "#dcdff0"}"/><text x="${P.l - 6}" y="${(Y(tk) + 4).toFixed(1)}" text-anchor="end" fill="#555a85" font-size="11">${tk}%</text>`; });
     items.forEach((it, i) => {
       const x = P.l + i * bw + bw * 0.18, w = bw * 0.64;
       const y0 = Y(0), y1 = Y(it.value);
       const top = Math.min(y0, y1), h = Math.max(1, Math.abs(y1 - y0));
-      g += `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${it.value >= 0 ? "#4fe3c1" : "#ff7a8a"}"/>`;
-      g += `<text x="${(x + w / 2).toFixed(1)}" y="${(it.value >= 0 ? top - 5 : top + h + 13).toFixed(1)}" text-anchor="middle" fill="#d5d7f2" font-size="10.5">${it.value.toFixed(0)}%</text>`;
-      g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#a3a6cf" font-size="11">${L.esc(it.label)}</text>`;
+      g += `<rect x="${x.toFixed(1)}" y="${top.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${it.value >= 0 ? "#00855a" : "#d6341f"}"/>`;
+      g += `<text x="${(x + w / 2).toFixed(1)}" y="${(it.value >= 0 ? top - 5 : top + h + 13).toFixed(1)}" text-anchor="middle" fill="#0b0f45" font-size="10.5">${it.value.toFixed(0)}%</text>`;
+      g += `<text x="${(x + w / 2).toFixed(1)}" y="${H - 9}" text-anchor="middle" fill="#555a85" font-size="11">${L.esc(it.label)}</text>`;
     });
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.esc(opts.label || "Column chart")}" class="chart-svg">${g}</svg>`;
   };
@@ -192,7 +192,7 @@
     items.forEach((it, i) => {
       const y = P.t + i * row, w = ((W - P.l - P.r) * it.value) / max;
       const name = it.label.length > 28 ? it.label.slice(0, 27) + "…" : it.label;
-      g += `<text x="${P.l - 10}" y="${y + 21}" text-anchor="end" fill="#d5d7f2" font-size="12">${L.esc(name)}</text><rect x="${P.l}" y="${y + 6}" width="${w.toFixed(1)}" height="20" rx="3" fill="${COLORS[0]}"/><text x="${(P.l + w + 7).toFixed(1)}" y="${y + 21}" fill="#d5d7f2" font-size="12">${it.value.toFixed(1)}%</text>`;
+      g += `<text x="${P.l - 10}" y="${y + 21}" text-anchor="end" fill="#0b0f45" font-size="12">${L.esc(name)}</text><rect x="${P.l}" y="${y + 6}" width="${w.toFixed(1)}" height="20" rx="3" fill="${COLORS[0]}"/><text x="${(P.l + w + 7).toFixed(1)}" y="${y + 21}" fill="#0b0f45" font-size="12">${it.value.toFixed(1)}%</text>`;
     });
     return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${L.esc(opts.label || "Bar chart")}" class="chart-svg">${g}</svg>`;
   };
