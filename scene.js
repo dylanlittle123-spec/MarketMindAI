@@ -153,7 +153,7 @@
       await app.loadCardQuote(b.s.ticker);
       if (app.priceText[b.s.ticker]) { got++; miss = 0; paint(b); } else miss++;
       if (miss >= 3) break; // service down or rate limited: stop asking
-      await new Promise((r) => setTimeout(r, 250));
+      await new Promise((r) => setTimeout(r, 900));
     }
     btn.disabled = false; btn.textContent = "Show today's moves";
     $("legend3d").textContent = got ? got + " companies loaded. Taller means a bigger move today. Green is up, red is down." : "Live prices are unavailable right now. Try again in a minute.";
