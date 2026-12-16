@@ -136,3 +136,14 @@ footer{padding:28px max(20px,calc((100% - 1180px)/2));background:var(--ink);colo
 @media(max-width:850px){.quick-grid{grid-template-columns:1fr 1fr}}
 @media(max-width:520px){.quick-grid{grid-template-columns:1fr}.cue{display:none}}
 .slogan{margin:0 0 10px;font:900 clamp(20px,2.4vw,30px)/1 var(--display);color:var(--gold);text-shadow:0 2px 12px #0b0f45}
+
+.guide-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-bottom:26px;align-items:start}.guide-grid.two{grid-template-columns:1.2fr 1fr}
+.guide h3{font-size:34px}.steps{margin:14px 0 0;padding-left:22px;display:grid;gap:12px}.steps li::marker{font:900 18px var(--display);color:var(--blue)}
+.compare{display:grid;gap:14px;margin-top:14px}.compare>div{padding:14px 16px;border:2px solid var(--ink);border-left-width:10px}.compare p{margin:6px 0}.compare small{color:var(--muted)}
+.compare .weak{border-left-color:var(--down);background:#fff3f0}.compare .strong{border-left-color:var(--up);background:#effaf5}
+.gloss{margin:14px 0 8px;display:grid;grid-template-columns:auto 1fr;gap:10px 18px}.gloss dt{font-weight:700}.gloss dd{margin:0}
+.teacher{background:#fff1c7}.teacher-cols{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}.teacher-cols h4{margin:0 0 6px}.teacher-cols p{margin:0;font-size:14px}
+.quick-note{margin:-8px 0 16px}
+@media(max-width:1000px){.guide-grid,.guide-grid.two,.teacher-cols{grid-template-columns:1fr 1fr}}
+@media(max-width:700px){.guide-grid,.guide-grid.two,.teacher-cols{grid-template-columns:1fr}.gloss{grid-template-columns:1fr;gap:2px}.gloss dd{margin-bottom:10px}.guide h3{font-size:28px}#tabs a{padding-inline:0;font-size:11px}}
+html,body,main{overflow-x:clip}

@@ -13,7 +13,7 @@
 <body>
 <header class="topbar">
   <a class="brand" href="#markets"><span class="brand-mark" aria-hidden="true"></span>MarketMind AI</a>
-  <nav id="tabs" aria-label="Sections"><i class="tab-glide" aria-hidden="true"></i><a href="#markets" data-tab="markets">Market</a><a href="#analyze" data-tab="analyze">Analyze</a><a href="#news" data-tab="news">News</a><a href="#etf" data-tab="etf">ETF Lab</a><a href="#class" data-tab="class">Class</a><a href="#tools" data-tab="tools">Tools</a></nav>
+  <nav id="tabs" aria-label="Sections"><i class="tab-glide" aria-hidden="true"></i><a href="#markets" data-tab="markets">Market</a><a href="#analyze" data-tab="analyze">Analyze</a><a href="#news" data-tab="news">News</a><a href="#etf" data-tab="etf">ETF Lab</a><a href="#class" data-tab="class">Class</a><a href="#tools" data-tab="tools">Tools</a><a href="#guide" data-tab="guide">Guide</a></nav>
 </header>
 <main>
 <div class="view" data-view="markets">
@@ -51,6 +51,7 @@
 
   <section class="quick" aria-label="Start with your assignment">
     <h2>Start with your assignment</h2>
+    <p class="quick-note">New here? <a href="#guide">Read the guide</a></p>
     <div class="quick-grid">
       <a class="quick-card" href="#analyze"><b>Why invest in a stock today?</b><span>Get the numbers and the story, then write 5 reasons.</span></a>
       <a class="quick-card" href="#etf"><b>Sector ETF slide project</b><span>10-year return, holdings, risks and a slide checklist.</span></a>
@@ -214,8 +215,81 @@
   </section>
 </div>
 
+<div class="view" data-view="guide" hidden>
+  <section class="section guide" id="guide">
+    <div class="section-head"><h2>How to use MarketMind in class</h2><p class="muted">Pick the assignment you have. Each walkthrough tells you which tab to open and what to write down. The site gives you the research. You write the answer.</p></div>
+
+    <div class="guide-grid">
+      <article class="card">
+        <span class="tag">Research writeup</span>
+        <h3>Why invest in a stock today?</h3>
+        <ol class="steps">
+          <li><b>Look up the company.</b> Search it on the <a href="#markets">Market</a> tab or type the ticker in <a href="#analyze">Analyze</a>. Read the numbers first, then the story.</li>
+          <li><b>Check what is happening now.</b> Open <a href="#news">News</a>, load the company's headlines, and pick at least 3 current events.</li>
+          <li><b>Draft your reasons.</b> Press <i>+ Use as reason</i> on a headline or AI point. It drops a template into your notebook with blanks for the number, the source and why it matters.</li>
+          <li><b>Fill every blank in your own words.</b> The counter only counts a reason once the blanks are gone.</li>
+          <li><b>Verify and cite.</b> Check each number against the company's filings or earnings release, and name the source.</li>
+        </ol>
+      </article>
+      <article class="card">
+        <span class="tag">Slide project</span>
+        <h3>Sector ETF presentation</h3>
+        <ol class="steps">
+          <li><b>Choose a sector.</b> Open <a href="#etf">ETF Lab</a>, pick your sector and one of the example funds.</li>
+          <li><b>Run the fund.</b> You get the 10-year average annual return, growth of $10,000, best and worst years, and the biggest drop.</li>
+          <li><b>Collect holdings, reasons and risks.</b> The AI profile lists them. Aim for 10 or more of each.</li>
+          <li><b>Track the rubric.</b> The project checklist ticks itself as items are found. Tick the manual ones as you finish.</li>
+          <li><b>Build your slides.</b> Copy the 10-slide outline, then confirm holdings, market cap and returns on the fund company's own website.</li>
+        </ol>
+      </article>
+      <article class="card">
+        <span class="tag">Anything else</span>
+        <h3>A new assignment you have not seen</h3>
+        <ol class="steps">
+          <li><b>Paste it into the coach.</b> Open <a href="#class">Class</a>, paste the text from Google Classroom, and add a ticker if there is one.</li>
+          <li><b>Read what it is really asking.</b> The coach restates the task, lists key ideas and says where to find each piece of data.</li>
+          <li><b>Do the research with the tools.</b> Use <a href="#analyze">Analyze</a>, <a href="#news">News</a> and <a href="#tools">Tools</a> (compare stocks, return calculator, risk checklist).</li>
+          <li><b>Write it yourself.</b> The coach explains. It never writes the finished assignment.</li>
+        </ol>
+      </article>
+    </div>
+
+    <div class="guide-grid two">
+      <article class="card">
+        <h3>What a strong reason looks like</h3>
+        <p class="muted small">Every reason needs a fact, a number with a date, why it matters, and a source. This example uses a made-up company, so do not copy it.</p>
+        <div class="compare">
+          <div class="weak"><b>Weak</b><p>"Northwind Foods is a great company and will keep growing."</p><small>No number, no source, no reason.</small></div>
+          <div class="strong"><b>Strong</b><p>"Northwind Foods grew revenue 18% in its latest quarter (company earnings release, Nov 2026). Faster sales usually mean more profit later, which can push the share price up."</p><small>Fact, number, date, why it matters, source.</small></div>
+        </div>
+      </article>
+      <article class="card">
+        <h3>The numbers in plain English</h3>
+        <dl class="gloss">
+          <dt>P/E ratio</dt><dd>Price divided by yearly profit per share. Higher means investors pay more for each dollar of profit.</dd>
+          <dt>Market cap</dt><dd>The total value of all shares.</dd>
+          <dt>Net margin</dt><dd>The share of sales that ends up as profit.</dd>
+          <dt>Debt / equity</dt><dd>Borrowed money compared with shareholders' money. Higher means more debt.</dd>
+          <dt>Beta</dt><dd>How much the stock swings compared with the market. 1 moves with it.</dd>
+          <dt>Average annual return</dt><dd>The steady yearly growth rate that would give the same total result.</dd>
+        </dl>
+        <p class="tiny">You can also hover over any number with an ⓘ on the site to see what it means.</p>
+      </article>
+    </div>
+
+    <article class="card teacher">
+      <h3>For teachers</h3>
+      <div class="teacher-cols">
+        <div><h4>What it does</h4><p>Gives students live quotes, company metrics, peers, analyst ratings, news and ten-year ETF returns in one place, plus an AI-written overview of each company or fund and a coach that explains what an assignment asks.</p></div>
+        <div><h4>What it does not do</h4><p>It does not write the assignment or give buy or sell advice. Students must write each reason in their own words, and the notebook only counts reasons with the blanks filled in.</p></div>
+        <div><h4>Accuracy</h4><p>Prices and metrics come from Finnhub, and price history from Yahoo Finance. AI text uses Google Gemini with web search and can be wrong, so students are told to check every number against filings or the fund company's page.</p></div>
+        <div><h4>Privacy and limits</h4><p>There are no accounts. A student's notebook and checklist stay in their own browser. Questions typed into the AI tools are sent to Google Gemini. The site runs on free plans shared by all visitors, so it can pause briefly when a whole class is using it at once.</p></div>
+      </div>
+    </article>
+  </section>
+</div>
 </main>
-<footer><span><b>MarketMind AI.</b> Out-research everyone.</span><span>Educational research tool, not investment advice. Market data may be delayed.</span></footer>
+<footer><span><b>MarketMind AI.</b> Out-research everyone.</span><span>Educational research tool, not investment advice. Market data may be delayed. <a href="#guide">Guide</a></span></footer>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="lib.js"></script>
 <script src="app.js"></script>
