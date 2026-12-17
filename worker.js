@@ -222,7 +222,11 @@ async function research(env, body) {
     });
     if (r.status !== 404 && r.status !== 429) break; // model retired or its quota is used up: try the next one
   }
-  if (r.status === 429) throw new Error("The AI service is busy or its free daily limit is used up. Wait a minute and try again.");
+  if (r.status === 429) {
+    let d = "";
+    try { const ej = await r.json(); d = (ej.error && ej.error.message) || ""; } catch (e) {}
+    throw new Error("The AI service is busy or its free limit is used up. Wait a minute and try again." + (d ? " (Google says: " + d.slice(0, 220) + ")" : ""));
+  }
   if (!r.ok) {
     let detail = "";
     try { const ej = await r.json(); detail = (ej.error && ej.error.message) || ""; } catch (e) {}
