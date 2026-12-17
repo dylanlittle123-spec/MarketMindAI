@@ -214,13 +214,21 @@ async function research(env, body) {
   if (mode !== "assignment") payload.tools = [{ google_search: {} }];
 
   let r;
-  for (const model of GEMINI_MODELS) {
-    r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
-      body: JSON.stringify(payload),
-    });
-    if (r.status !== 404 && r.status !== 429) break; // model retired or its quota is used up: try the next one
+  // Try with live web search first. If Google says the quota is used up, retry without
+  // web search (it has a separate, much smaller free allowance) before giving up.
+  const searchTools = payload.tools;
+  outer:
+  for (const withSearch of searchTools ? [true, false] : [false]) {
+    if (withSearch) payload.tools = searchTools; else delete payload.tools;
+    for (const model of GEMINI_MODELS) {
+      r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
+        body: JSON.stringify(payload),
+      });
+      if (r.ok) break outer;
+      if (r.status !== 404 && r.status !== 429) break outer;
+    }
   }
   if (r.status === 429) {
     let d = "";
