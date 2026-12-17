@@ -28,7 +28,8 @@ const ALLOWED_ORIGINS = [
 
 const RANGES = { "1mo": "1d", "6mo": "1d", "1y": "1d", "5y": "1wk", "10y": "1mo", "max": "1mo" };
 const SYMBOL_RE = /^[A-Z0-9.\-]{1,10}$/;
-const GEMINI_MODEL = "gemini-2.5-flash";
+// Tried in order. If Google retires one (404), the next is used automatically.
+const GEMINI_MODELS = ["gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-flash-latest"];
 
 // Best-effort per-visitor limit (resets when the Worker instance restarts).
 const hits = new Map();
@@ -212,12 +213,15 @@ async function research(env, body) {
   // Live web grounding for stock/ETF research so facts and news are current.
   if (mode !== "assignment") payload.tools = [{ google_search: {} }];
 
-  const url = "https://generativelanguage.googleapis.com/v1beta/models/" + GEMINI_MODEL + ":generateContent";
-  const r = await fetch(url, {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
-    body: JSON.stringify(payload),
-  });
+  let r;
+  for (const model of GEMINI_MODELS) {
+    r = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + model + ":generateContent", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
+      body: JSON.stringify(payload),
+    });
+    if (r.status !== 404) break;
+  }
   if (r.status === 429) throw new Error("The AI service is busy. Try again in a minute.");
   if (!r.ok) {
     let detail = "";
