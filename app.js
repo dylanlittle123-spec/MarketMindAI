@@ -44,8 +44,11 @@
   }
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
-    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (SYNC_KEYS.includes(k)) scheduleSync(); },
+    del(k) { try { localStorage.removeItem(k); } catch (e) {} },
   };
+  const SYNC_KEYS = ["mm_notebook", "mm_rubric", "mm_saved"];
+  const acct = { token: store.get("mm_token", ""), user: store.get("mm_user", ""), timer: null, pausing: false };
   const txt = (x) => (typeof x === "string" ? x : x && typeof x === "object" ? Object.values(x).filter((v) => v != null).join(" - ") : String(x == null ? "" : x));
   const arr = (x) => (Array.isArray(x) ? x.map(txt).filter(Boolean) : []);
 
@@ -686,6 +689,123 @@
     const s = $("riskSector").value, a = riskMap[s] || genericRisks;
     $("riskOutput").textContent = s.toUpperCase() + " RISK CHECKLIST\n" + a.map((x, i) => i + 1 + ". " + x).join("\n") + "\n\nResearch which risks matter most to the specific company.";
   };
+
+  /* ---------------- accounts: optional sign-in keeps the notebook, checklist and saved stocks ---------------- */
+  const base = () => API_URL.replace(/\/+$/, "");
+  const localData = () => ({ notebook: store.get("mm_notebook", ""), rubric: store.get("mm_rubric", {}), saved: [...saved] });
+  function mergeData(a, b) {
+    // keep everything from both sides: notebook lines, ticked items and saved stocks
+    const lines = (b.notebook || "").split("\n").map((l) => l.trimEnd());
+    const have = new Set(lines.map((l) => l.trim()).filter(Boolean));
+    (a.notebook || "").split("\n").forEach((l) => { if (l.trim() && !have.has(l.trim())) { lines.push(l.trimEnd()); have.add(l.trim()); } });
+    const rubric = { ...(b.rubric || {}) };
+    Object.entries(a.rubric || {}).forEach(([k, v]) => { rubric[k] = !!(rubric[k] || v); });
+    return { notebook: lines.join("\n").replace(/\n{3,}/g, "\n\n").trim() ? lines.join("\n").replace(/\s+$/, "") + "\n" : "", rubric, saved: [...new Set([...(b.saved || []), ...(a.saved || [])])] };
+  }
+  function applyData(d) {
+    acct.pausing = true;
+    nb.value = d.notebook || ""; updateNoteCount();
+    store.set("mm_rubric", d.rubric || {}); renderRubric();
+    saved.clear(); (d.saved || []).forEach((t) => saved.add(t)); store.set("mm_saved", [...saved]);
+    fillSectorFilter(); renderStocks();
+    acct.pausing = false;
+  }
+  const setStatus = (t) => { $("acctStatus").textContent = t; };
+  function scheduleSync() {
+    if (!acct.token || acct.pausing) return;
+    setStatus("Saving…"); clearTimeout(acct.timer); acct.timer = setTimeout(pushData, 1500);
+  }
+  function expired() {
+    acct.token = ""; acct.user = ""; store.del("mm_token"); store.del("mm_user"); showAccount(); toast("Your session ended. Sign in again to keep saving.");
+  }
+  async function pushData() {
+    if (!acct.token) return true;
+    clearTimeout(acct.timer);
+    try {
+      const r = await fetch(base() + "/me/data", { method: "PUT", headers: { "Content-Type": "application/json", Authorization: "Bearer " + acct.token }, body: JSON.stringify({ data: localData() }) });
+      if (r.status === 401) { expired(); return false; }
+      if (!r.ok) throw Error("save failed");
+      setStatus("Saved to your account"); return true;
+    } catch (e) { setStatus("Could not save. Trying again soon."); acct.timer = setTimeout(pushData, 15000); return false; }
+  }
+  async function pullData() {
+    const r = await fetch(base() + "/me/data", { headers: { Authorization: "Bearer " + acct.token }, cache: "no-store" });
+    if (r.status === 401) { expired(); return false; }
+    if (!r.ok) throw Error("load failed");
+    const j = await r.json();
+    applyData(mergeData(localData(), j.data || {}));
+    return pushData();
+  }
+  function showAccount() {
+    const on = !!acct.token;
+    $("acctBtn").textContent = on ? acct.user : "Sign in";
+    $("acctBtn").classList.toggle("on", on);
+    $("acctInForm").hidden = on; $("acctIn").hidden = !on;
+    $("acctName").textContent = acct.user;
+  }
+  let mode = "login";
+  function setMode(m) {
+    mode = m; const su = m === "signup";
+    document.querySelectorAll("#acctMode button").forEach((b) => { const on = b.dataset.m === m; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+    $("acctPass2").hidden = $("acctPass2Label").hidden = $("acctNote").hidden = !su;
+    $("acctPass").autocomplete = su ? "new-password" : "current-password";
+    $("acctSubmit").textContent = su ? "Create account" : "Sign in";
+    $("acctTitle").textContent = su ? "Create your account" : "Save your work";
+    $("acctErr").textContent = "";
+  }
+  const dlg = $("acctDlg");
+  $("acctBtn").onclick = () => { showAccount(); setMode("login"); if (!dlg.open) dlg.showModal(); (acct.token ? $("acctOut") : $("acctUser")).focus(); };
+  $("acctClose").onclick = () => dlg.close();
+  dlg.addEventListener("click", (e) => { if (e.target === dlg) dlg.close(); });
+  $("acctMode").addEventListener("click", (e) => { const b = e.target.closest("[data-m]"); if (b) setMode(b.dataset.m); });
+  $("acctFormEl").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const username = $("acctUser").value.trim().toLowerCase(), password = $("acctPass").value, err = $("acctErr");
+    err.textContent = "";
+    if (!/^[a-z0-9_]{3,24}$/.test(username)) { err.textContent = "Username must be 3 to 24 letters, numbers or underscores."; return; }
+    if (password.length < 8) { err.textContent = "Password must be at least 8 characters."; return; }
+    if (mode === "signup" && password !== $("acctPass2").value) { err.textContent = "The two passwords do not match."; return; }
+    $("acctSubmit").disabled = true;
+    try {
+      const r = await fetch(base() + "/auth/" + mode, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username, password }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(j.error || "Something went wrong (" + r.status + "). Try again.");
+      acct.token = j.token; acct.user = j.username; store.set("mm_token", j.token); store.set("mm_user", j.username);
+      $("acctPass").value = $("acctPass2").value = "";
+      showAccount(); setStatus("Loading your notebook…");
+      await pullData();
+      toast(mode === "signup" ? "Account created. Your notebook now saves automatically." : "Signed in. Your notebook is loaded.");
+      dlg.close();
+    } catch (x) { err.textContent = x.message === "Failed to fetch" ? "Could not reach the server. Check your connection." : x.message; }
+    finally { $("acctSubmit").disabled = false; }
+  });
+  function clearLocal() {
+    ["mm_token", "mm_user", "mm_notebook", "mm_rubric", "mm_saved"].forEach(store.del);
+    acct.token = ""; acct.user = "";
+    applyData({});
+    showAccount();
+  }
+  $("acctOut").onclick = async () => {
+    $("acctOut").disabled = true;
+    const saved_ok = await pushData(); // never lose unsaved work
+    if (saved_ok === false && acct.token) { $("acctOut").disabled = false; setStatus("Could not save your latest changes, so you are still signed in. Try again."); return; }
+    try { await fetch(base() + "/auth/logout", { method: "POST", headers: { Authorization: "Bearer " + acct.token } }); } catch (e) {}
+    clearLocal(); $("acctOut").disabled = false; dlg.close(); toast("Signed out. Your notebook was removed from this computer.");
+  };
+  $("acctDelBtn").onclick = async () => {
+    const err = $("acctDelErr"); err.textContent = "";
+    if (!$("acctDelPass").value) { err.textContent = "Enter your password to confirm."; return; }
+    $("acctDelBtn").disabled = true;
+    try {
+      const r = await fetch(base() + "/auth/delete", { method: "POST", headers: { "Content-Type": "application/json", Authorization: "Bearer " + acct.token }, body: JSON.stringify({ password: $("acctDelPass").value }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(j.error || "Could not delete the account.");
+      $("acctDelPass").value = ""; clearLocal(); dlg.close(); toast("Your account and notebook were deleted.");
+    } catch (x) { err.textContent = x.message; }
+    finally { $("acctDelBtn").disabled = false; }
+  };
+  showAccount();
+  if (acct.token) pullData().catch(() => setStatus("Could not load your account. Working offline."));
 
   /* ---------------- start ---------------- */
   if (store.get("mm_view") === "tiles") $("viewSeg").querySelector('[data-v="tiles"]').click();

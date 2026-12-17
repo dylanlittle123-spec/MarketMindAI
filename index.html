@@ -14,6 +14,7 @@
 <header class="topbar">
   <a class="brand" href="#markets"><span class="brand-mark" aria-hidden="true"></span>MarketMind AI</a>
   <nav id="tabs" aria-label="Sections"><i class="tab-glide" aria-hidden="true"></i><a href="#markets" data-tab="markets">Market</a><a href="#analyze" data-tab="analyze">Analyze</a><a href="#news" data-tab="news">News</a><a href="#etf" data-tab="etf">ETF Lab</a><a href="#class" data-tab="class">Class</a><a href="#tools" data-tab="tools">Tools</a><a href="#guide" data-tab="guide">Guide</a></nav>
+  <button class="acct-btn" id="acctBtn" aria-haspopup="dialog">Sign in</button>
 </header>
 <main>
 <div class="view" data-view="markets">
@@ -283,13 +284,44 @@
         <div><h4>What it does</h4><p>Gives students live quotes, company metrics, peers, analyst ratings, news and ten-year ETF returns in one place, plus an AI-written overview of each company or fund and a coach that explains what an assignment asks.</p></div>
         <div><h4>What it does not do</h4><p>It does not write the assignment or give buy or sell advice. Students must write each reason in their own words, and the notebook only counts reasons with the blanks filled in.</p></div>
         <div><h4>Accuracy</h4><p>Prices and metrics come from Finnhub, and price history from Yahoo Finance. AI text uses Google Gemini with web search and can be wrong, so students are told to check every number against filings or the fund company's page.</p></div>
-        <div><h4>Privacy and limits</h4><p>There are no accounts. A student's notebook and checklist stay in their own browser. Questions typed into the AI tools are sent to Google Gemini. The site runs on free plans shared by all visitors, so it can pause briefly when a whole class is using it at once.</p></div>
+        <div><h4>Privacy and limits</h4><p>Accounts are optional. A student can make a username and password to keep a notebook, checklist and saved stocks across devices. We store the username, a scrambled (hashed) password and that saved work. We do not collect emails or real names, so a forgotten password cannot be reset. Without an account, everything stays in the student's own browser. Questions typed into the AI tools are sent to Google Gemini. The site runs on free plans shared by all visitors, so it can pause briefly when a whole class is using it at once.</p></div>
       </div>
     </article>
   </section>
 </div>
 </main>
 <footer><span><b>MarketMind AI.</b> Out-research everyone.</span><span>Educational research tool, not investment advice. Market data may be delayed. <a href="#guide">Guide</a></span></footer>
+<dialog id="acctDlg" aria-labelledby="acctTitle">
+  <button class="x" id="acctClose" aria-label="Close">×</button>
+  <div id="acctInForm">
+    <h2 id="acctTitle">Save your work</h2>
+    <p class="muted small">An account keeps your notebook, checklist and saved stocks safe and lets you open them on any device.</p>
+    <div class="seg" id="acctMode" role="group" aria-label="Account"><button type="button" data-m="login" class="on" aria-pressed="true">Sign in</button><button type="button" data-m="signup" aria-pressed="false">Create account</button></div>
+    <form id="acctFormEl" novalidate>
+      <label for="acctUser">Username</label>
+      <input id="acctUser" autocomplete="username" maxlength="24" autocapitalize="none" spellcheck="false" placeholder="3 to 24 letters, numbers or _">
+      <label for="acctPass">Password</label>
+      <input id="acctPass" type="password" autocomplete="current-password" maxlength="200" placeholder="At least 8 characters">
+      <label for="acctPass2" id="acctPass2Label" hidden>Confirm password</label>
+      <input id="acctPass2" type="password" autocomplete="new-password" maxlength="200" hidden>
+      <p class="acct-error" id="acctErr" role="alert"></p>
+      <button class="btn primary full" id="acctSubmit">Sign in</button>
+    </form>
+    <p class="tiny" id="acctNote" hidden>Pick a username that is not your real name. There is no email, so a forgotten password cannot be reset. Do not reuse a password from another site.</p>
+  </div>
+  <div id="acctIn" hidden>
+    <h2>Signed in as <span id="acctName"></span></h2>
+    <p class="muted small" id="acctStatus" role="status">Saved to your account</p>
+    <button class="btn full" id="acctOut" type="button">Sign out</button>
+    <p class="tiny">Signing out removes your notebook from this computer. It stays in your account.</p>
+    <details class="acct-del"><summary>Delete my account</summary>
+      <p class="small">This permanently deletes your username, notebook, checklist and saved stocks.</p>
+      <label for="acctDelPass">Your password</label><input id="acctDelPass" type="password" autocomplete="current-password">
+      <p class="acct-error" id="acctDelErr" role="alert"></p>
+      <button class="btn full danger" id="acctDelBtn" type="button">Delete account and notebook</button>
+    </details>
+  </div>
+</dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="lib.js"></script>
 <script src="app.js"></script>

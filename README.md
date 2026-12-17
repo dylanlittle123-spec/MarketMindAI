@@ -46,3 +46,13 @@ Never put API keys in this repository. The Worker rate-limits requests per visit
 - The built-in research template is a checklist, not live AI.
 
 Educational use only. Not investment advice.
+
+## Optional accounts (usernames and saved notebooks)
+
+Students can make a username and password so their notebook, checklist and saved stocks follow them between devices. This needs a free Cloudflare D1 database for the Worker:
+
+1. Cloudflare dashboard -> **Storage & databases -> D1 -> Create database** (any name, for example `marketmind-users`).
+2. **Workers & Pages -> marketmind-api -> Settings -> Bindings -> Add -> D1 database**. Set the variable name to exactly `DB`, choose the database, and save.
+3. Paste the latest `worker.js` into the Worker and deploy. The tables create themselves the first time someone signs up.
+
+Passwords are stored as PBKDF2 hashes, never in plain text. There are no emails, so forgotten passwords cannot be reset. Signing out removes the notebook from that computer. Accounts can be deleted by the student from the sign-in window. Without the D1 binding the site still works and the sign-in window says accounts are not set up yet.
