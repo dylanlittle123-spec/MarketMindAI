@@ -710,7 +710,7 @@
     fillSectorFilter(); renderStocks();
     acct.pausing = false;
   }
-  const setStatus = (t) => { $("acctStatus").textContent = t; };
+  function setStatus(t) { const el = $("acctStatus"); if (el) el.textContent = t; }
   function scheduleSync() {
     if (!acct.token || acct.pausing) return;
     setStatus("Saving…"); clearTimeout(acct.timer); acct.timer = setTimeout(pushData, 1500);
