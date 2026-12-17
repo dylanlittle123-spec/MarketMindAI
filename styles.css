@@ -159,3 +159,4 @@ dialog .x{position:absolute;right:10px;top:8px;border:0;background:none;font-siz
 .danger{background:var(--down);color:var(--white)}
 @media(max-width:850px){.acct-btn{position:absolute;right:12px;top:50%;transform:translateY(-50%);max-width:100px;padding:5px 10px;font-size:13px}.acct-btn:active{transform:translateY(-50%)}}
 @media(max-width:850px){.topbar{justify-content:flex-start}}
+.limited-note{margin:10px 0;padding:8px 12px;background:#fff6dc;border:2px solid #0b0f45;border-radius:8px;color:#0b0f45}

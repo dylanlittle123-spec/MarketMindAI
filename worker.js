@@ -251,7 +251,8 @@ async function research(env, body) {
     .filter(Boolean)
     .slice(0, 12);
 
-  return { text, json: extractJson(text), links, mode };
+  // limited = web search was wanted but skipped because Google's search quota was used up
+  return { text, json: extractJson(text), links, mode, limited: !!searchTools && !payload.tools };
 }
 
 /* ---------- accounts (optional): username + password, data kept in a D1 database bound as DB ---------- */

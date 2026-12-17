@@ -463,7 +463,7 @@
     const a = arr(items); if (!a.length) return '<p class="muted small">Not provided.</p>';
     return `<ul class="biglist">${a.map((x) => `<li>${esc(x)}${notes ? addBtn(x) : ""}</li>`).join("")}</ul>`;
   }
-  function qualHtml(j, links) {
+  function qualHtml(j, links, limited) {
     const sec = (title, body) => `<div class="qual-sec"><h4>${esc(title)}</h4>${body}</div>`;
     const p = (s) => `<p>${esc(txt(s))}</p>`;
     const srcs = arr(j.sources);
@@ -481,20 +481,21 @@
     <div class="bullbear"><div class="bull"><h4>Bull case</h4>${p(j.bull_case)}</div><div class="bear"><h4>Bear case</h4>${p(j.bear_case)}</div></div>
     ${sec("Questions to research next", list(j.questions_to_research_next))}
     <p class="tiny muted"><b>Sources cited by the AI:</b> ${esc(srcs.join("; ") || "none listed")}.</p>
-    ${linksHtml(links)}
+    ${linksHtml(links, limited)}
     <p class="tiny muted">AI-generated from web search. It can be wrong or out of date. Check every number against company filings before using it. Use the “+ Use as reason” buttons to start a note, then rewrite it in your own words.</p>`;
   }
-  function linksHtml(links) {
+  function linksHtml(links, limited) {
+    const note = limited ? `<p class="tiny limited-note"><b>Limited mode:</b> live web search is unavailable right now (its daily limit is used up), so this answer may not include the latest news. Check recent headlines in the News tab before you cite it.</p>` : "";
     const l = (links || []).filter((x) => x && x.uri);
-    if (!l.length) return "";
-    return `<details class="srclinks"><summary>Web sources used (${l.length})</summary><ul>${l.map((x) => `<li><a href="${esc(safeUrl(x.uri))}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.uri)}</a></li>`).join("")}</ul></details>`;
+    if (!l.length) return note;
+    return note + `<details class="srclinks"><summary>Web sources used (${l.length})</summary><ul>${l.map((x) => `<li><a href="${esc(safeUrl(x.uri))}" target="_blank" rel="noopener noreferrer">${esc(x.title || x.uri)}</a></li>`).join("")}</ul></details>`;
   }
   async function runQual(t, run) {
     const box = $("anAI"); if (!box) return;
     try {
       const d = await aiResearch(t, "", "stock");
       if (run !== anRun) return;
-      box.innerHTML = d.json ? qualHtml(d.json, d.links) : `<pre class="output">${esc(d.text)}</pre>${linksHtml(d.links)}`;
+      box.innerHTML = d.json ? qualHtml(d.json, d.links, d.limited) : `<pre class="output">${esc(d.text)}</pre>${linksHtml(d.links, d.limited)}`;
     } catch (e) {
       if (run !== anRun) return;
       box.innerHTML = `<div class="empty-state">AI analysis unavailable: ${esc(e.message)}</div><pre class="output">${esc(builtInResearch(t, "General analysis"))}</pre>`;
@@ -587,7 +588,7 @@
     const box = $("etfAI"); if (!box) return;
     if (!ai.ok) { box.innerHTML = `<div class="empty-state">AI profile unavailable: ${esc(ai.e.message)}. You can still use the performance numbers above, and find holdings on the fund company's website.</div>`; return; }
     const j = ai.v.json;
-    if (!j) { box.innerHTML = `<pre class="output">${esc(ai.v.text)}</pre>${linksHtml(ai.v.links)}`; return; }
+    if (!j) { box.innerHTML = `<pre class="output">${esc(ai.v.text)}</pre>${linksHtml(ai.v.links, ai.v.limited)}`; return; }
     const holdings = (Array.isArray(j.top_holdings) ? j.top_holdings : []).map((h) => ({ label: txt(h.name || h.ticker) + (h.ticker && h.name ? " (" + txt(h.ticker) + ")" : ""), value: Number(h.weight_pct) })).filter((h) => h.label && isFinite(h.value) && h.value > 0).slice(0, 5);
     const reasons = arr(j.reasons_to_invest), risks = arr(j.risk_factors);
     Object.assign(etfState, { holdings: holdings.length >= 5, cap: !!txt(j.total_assets_or_market_cap) && txt(j.total_assets_or_market_cap) !== "null", reasons: reasons.length, risks: risks.length, intl: txt(j.international_outlook).length > 40 });
@@ -602,7 +603,7 @@
         <div class="qual-sec"><h4>International outlook</h4><p>${esc(txt(j.international_outlook))}</p></div>
         <div class="qual-sec"><h4>Photo and video ideas</h4>${list(j.photo_and_video_ideas)}<h4 style="margin-top:14px">Similar funds</h4>${list(j.similar_funds)}</div>
       </div>
-      <p class="tiny muted"><b>Sources cited by the AI:</b> ${esc(arr(j.sources).join("; ") || "none listed")}.</p>${linksHtml(ai.v.links)}
+      <p class="tiny muted"><b>Sources cited by the AI:</b> ${esc(arr(j.sources).join("; ") || "none listed")}.</p>${linksHtml(ai.v.links, ai.v.limited)}
       <p class="tiny muted">Confirm holdings, market cap, expense ratio and returns on the fund company's own website before they go on a slide.</p>`;
   }
 
@@ -633,7 +634,7 @@
     try {
       const d = await aiResearch(t, qn, "ask");
       out.textContent = "GOAL → " + qn + "\n\nTHINK → Gemini searched the web and drafted a report.\n\nACT → Research request completed.\n\nOBSERVE → Verify all claims with company filings and reliable sources.\n\n" + d.text;
-      out.insertAdjacentHTML("beforeend", linksHtml(d.links));
+      out.insertAdjacentHTML("beforeend", linksHtml(d.links, d.limited));
     } catch (e) { out.textContent = "AI research unavailable: " + e.message + "\n\nFallback analysis:\n" + builtInResearch(t, qn); }
     finally { $("runResearch").disabled = false; $("runResearch").textContent = "Run research"; }
   };
