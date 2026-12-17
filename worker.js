@@ -220,9 +220,9 @@ async function research(env, body) {
       headers: { "Content-Type": "application/json", "x-goog-api-key": gemini },
       body: JSON.stringify(payload),
     });
-    if (r.status !== 404) break;
+    if (r.status !== 404 && r.status !== 429) break; // model retired or its quota is used up: try the next one
   }
-  if (r.status === 429) throw new Error("The AI service is busy. Try again in a minute.");
+  if (r.status === 429) throw new Error("The AI service is busy or its free daily limit is used up. Wait a minute and try again.");
   if (!r.ok) {
     let detail = "";
     try { const ej = await r.json(); detail = (ej.error && ej.error.message) || ""; } catch (e) {}
