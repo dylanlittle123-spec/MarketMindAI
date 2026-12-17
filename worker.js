@@ -219,7 +219,11 @@ async function research(env, body) {
     body: JSON.stringify(payload),
   });
   if (r.status === 429) throw new Error("The AI service is busy. Try again in a minute.");
-  if (!r.ok) throw new Error("AI service error (" + r.status + ").");
+  if (!r.ok) {
+    let detail = "";
+    try { const ej = await r.json(); detail = (ej.error && ej.error.message) || ""; } catch (e) {}
+    throw new Error("AI service error (" + r.status + ")" + (detail ? ": " + detail.slice(0, 200) : "."));
+  }
   const data = await r.json();
   const cand = data.candidates && data.candidates[0];
   const text = cand && cand.content && cand.content.parts ? cand.content.parts.map((p) => p.text || "").join("") : "";
