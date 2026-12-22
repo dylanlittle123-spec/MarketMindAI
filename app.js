@@ -636,67 +636,111 @@
       await loadPptx();
       const j = D.profile || {}, P = new window.PptxGenJS();
       P.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
-      const INK = "0B0F45", BLUE = "1C28D9", GOLD = "FFBF1F", GREY = "5A5F8A";
+      const INK = "0B0F45", BLUE = "1C28D9", GOLD = "FFBF1F", GREY = "6B7091", LINE = "D9DCEE", PAPER = "F6F7FC", GREEN = "00855A", RED = "D6341F";
+      const HEAD = "Georgia", BODY = "Calibri";
       const get = (k) => { const v = txt(j[k]); return v && v !== "null" ? v : ""; };
       const reasons = arr(j.reasons_to_invest), risks = arr(j.risk_factors);
       const fundName = get("fund_name") || D.t;
-      const slide = (title, n) => {
+      const REWRITE = "Rewrite this in your own words and name your source. ";
+      const pctS = (v, d) => (isFinite(v) ? (v > 0 ? "+" : "") + v.toFixed(d == null ? 1 : d) + "%" : "n/a");
+      const slide = (title, n, sub) => {
         const s = P.addSlide(); s.background = { color: "FFFFFF" };
-        s.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 1.1, fill: { color: BLUE } });
-        s.addText(title, { x: 0.5, y: 0.15, w: 12.3, h: 0.8, fontSize: 30, bold: true, color: "FFFFFF", fontFace: "Arial" });
-        s.addText("Verify numbers on the fund company's website before presenting.  |  " + n + " / 10", { x: 0.5, y: 7.05, w: 12.3, h: 0.3, fontSize: 10, color: GREY, fontFace: "Arial" });
+        s.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 0.28, h: 7.5, fill: { color: BLUE }, line: { color: BLUE, width: 0 } });
+        s.addText(title, { x: 0.8, y: 0.45, w: 11.7, h: 0.8, fontSize: 34, bold: true, color: INK, fontFace: HEAD, margin: 0, valign: "middle" });
+        s.addShape(P.ShapeType.rect, { x: 0.8, y: 1.3, w: 0.9, h: 0.07, fill: { color: GOLD }, line: { color: GOLD, width: 0 } });
+        if (sub) s.addText(sub, { x: 0.8, y: 1.45, w: 11.7, h: 0.4, fontSize: 14, color: GREY, fontFace: BODY, margin: 0 });
+        s.addText(D.t + "  \u2022  Sector ETF project", { x: 0.8, y: 7.0, w: 6, h: 0.3, fontSize: 10, color: GREY, fontFace: BODY, margin: 0 });
+        s.addText(String(n), { x: 11.9, y: 7.0, w: 0.7, h: 0.3, fontSize: 10, color: GREY, align: "right", fontFace: BODY, margin: 0 });
         return s;
       };
-      const photo = (s, label) => s.addText("[ Add photo or video: " + label + " ]", { x: 8.6, y: 1.5, w: 4.2, h: 3.0, fontSize: 13, color: GREY, align: "center", valign: "middle", fill: { color: "EEF0F8" }, line: { color: GREY, dashType: "dash", width: 1 }, fontFace: "Arial" });
-      const bullets = (items, o) => items.map((x) => ({ text: x, options: { bullet: true, breakLine: true, fontSize: (o && o.size) || 16, color: INK, paraSpaceAfter: 6 } }));
-      const body = (s, items, o) => s.addText(items.length ? bullets(items, o) : [{ text: "Add your points here.", options: { fontSize: 16, color: GREY } }], Object.assign({ x: 0.5, y: 1.4, w: 7.8, h: 5.4, valign: "top", fontFace: "Arial" }, o || {}));
-      const notes = (s, t) => s.addNotes(t);
-      const REWRITE = "Rewrite this in your own words and name your source. ";
+      const photo = (s, label, o) => {
+        const x = (o && o.x) || 9.0, y = (o && o.y) || 1.9, w = (o && o.w) || 3.8, h = (o && o.h) || 4.7;
+        s.addShape(P.ShapeType.rect, { x, y, w, h, fill: { color: PAPER }, line: { color: LINE, width: 1 } });
+        s.addText([{ text: "Your photo or video", options: { bold: true, fontSize: 14, color: INK, breakLine: true } }, { text: label, options: { fontSize: 12, color: GREY } }], { x, y, w, h, align: "center", valign: "middle", fontFace: BODY, margin: 12 });
+      };
+      const stat = (s, x, y, w, big, label, color) => {
+        s.addShape(P.ShapeType.rect, { x, y, w, h: 1.5, fill: { color: PAPER }, line: { color: PAPER, width: 0 } });
+        s.addShape(P.ShapeType.rect, { x, y, w: 0.07, h: 1.5, fill: { color: color || BLUE }, line: { color: color || BLUE, width: 0 } });
+        s.addText(big, { x: x + 0.3, y: y + 0.12, w: w - 0.4, h: 0.85, fontSize: 38, bold: true, color: color || BLUE, fontFace: HEAD, margin: 0, valign: "middle" });
+        s.addText(label, { x: x + 0.3, y: y + 0.95, w: w - 0.4, h: 0.45, fontSize: 13, color: GREY, fontFace: BODY, margin: 0, valign: "top" });
+      };
+      const numbered = (s, items, start, o) => {
+        const x = 0.8, y0 = 1.85, rowH = 0.98, w = (o && o.w) || 7.7;
+        const rows = items.length ? items : ["Add your points here."];
+        rows.slice(0, 5).forEach((t, i) => {
+          const y = y0 + i * rowH;
+          s.addText(String(start + i), { x, y, w: 0.7, h: rowH - 0.12, fontSize: 30, bold: true, color: i % 2 ? BLUE : GOLD, fontFace: HEAD, margin: 0, valign: "middle" });
+          s.addText(t, { x: x + 0.85, y, w: w - 0.85, h: rowH - 0.12, fontSize: t.length > 150 ? 12 : t.length > 95 ? 14 : 16, color: INK, fontFace: BODY, margin: 0, valign: "middle", fit: "shrink" });
+          if (i < rows.length - 1 && i < 4) s.addShape(P.ShapeType.line, { x, y: y + rowH - 0.06, w, h: 0, line: { color: LINE, width: 0.75 } });
+        });
+      };
 
+      // 1. Title
       let s = P.addSlide(); s.background = { color: INK };
-      s.addText(fundName, { x: 0.6, y: 1.8, w: 12, h: 1.4, fontSize: 44, bold: true, color: "FFFFFF", fontFace: "Arial" });
-      s.addText([get("issuer"), D.t, get("sector_or_theme")].filter(Boolean).join("  |  "), { x: 0.6, y: 3.3, w: 12, h: 0.6, fontSize: 20, color: GOLD, fontFace: "Arial" });
-      s.addText("Your name  |  Principles of Investing  |  Sector ETF project", { x: 0.6, y: 6.4, w: 12, h: 0.5, fontSize: 14, color: "C9CDEB", fontFace: "Arial" });
-      notes(s, "Slide 1. Add your name, the date and one photo that fits this sector.");
+      s.addShape(P.ShapeType.rect, { x: 8.4, y: 0, w: 4.93, h: 7.5, fill: { color: BLUE }, line: { color: BLUE, width: 0 } });
+      s.addText(D.t, { x: 8.4, y: 2.2, w: 4.93, h: 1.9, fontSize: 80, bold: true, color: GOLD, align: "center", valign: "middle", fontFace: HEAD, margin: 0, fit: "shrink" });
+      s.addText(get("sector_or_theme") || "Exchange-traded fund", { x: 8.4, y: 4.1, w: 4.93, h: 0.5, fontSize: 18, color: "FFFFFF", align: "center", fontFace: BODY, margin: 0 });
+      s.addShape(P.ShapeType.rect, { x: 0.8, y: 2.0, w: 0.9, h: 0.08, fill: { color: GOLD }, line: { color: GOLD, width: 0 } });
+      s.addText(fundName, { x: 0.8, y: 2.25, w: 7.2, h: 2.2, fontSize: 44, bold: true, color: "FFFFFF", fontFace: HEAD, margin: 0, valign: "top", fit: "shrink" });
+      s.addText(get("issuer") ? "Issued by " + get("issuer") : "", { x: 0.8, y: 4.55, w: 7.2, h: 0.5, fontSize: 18, color: "C9CDEB", fontFace: BODY, margin: 0 });
+      s.addText("Your name  \u2022  Principles of Investing  \u2022  Add the date", { x: 0.8, y: 6.5, w: 7.2, h: 0.4, fontSize: 13, color: "C9CDEB", fontFace: BODY, margin: 0 });
+      s.addNotes("Slide 1. Add your name, the date and one photo that fits this sector.");
 
-      s = slide("What " + D.t + " is", 2);
-      body(s, [get("objective"), get("index_tracked") && "Index tracked: " + get("index_tracked"), get("expense_ratio") && "Expense ratio: " + get("expense_ratio"), get("number_of_holdings") && "Holdings: " + get("number_of_holdings")].filter(Boolean));
-      photo(s, "key product or service"); notes(s, REWRITE + "Confirm the expense ratio on the issuer's page.");
+      // 2. What it is
+      s = slide("What " + D.t + " is", 2, get("sector_or_theme") ? get("sector_or_theme") + " fund" : "");
+      s.addText(get("objective") || "Describe what the fund invests in and what it tries to do.", { x: 0.8, y: 1.95, w: 7.7, h: 2.0, fontSize: 20, color: INK, fontFace: BODY, margin: 0, valign: "top", fit: "shrink" });
+      [["Expense ratio", get("expense_ratio")], ["Holdings", get("number_of_holdings")], ["Index tracked", get("index_tracked")]].forEach(([l, v], i) => {
+        const x = 0.8 + i * 2.6;
+        s.addShape(P.ShapeType.rect, { x, y: 4.5, w: 2.45, h: 1.7, fill: { color: PAPER }, line: { color: PAPER, width: 0 } });
+        s.addText(v || "Add", { x: x + 0.2, y: 4.6, w: 2.1, h: 0.95, fontSize: v && v.length > 12 ? 15 : 28, bold: true, color: BLUE, fontFace: HEAD, margin: 0, valign: "middle", fit: "shrink" });
+        s.addText(l, { x: x + 0.2, y: 5.55, w: 2.1, h: 0.5, fontSize: 13, color: GREY, fontFace: BODY, margin: 0 });
+      });
+      photo(s, "key product or service"); s.addNotes(REWRITE + "Confirm the expense ratio on the issuer's page.");
 
-      s = slide("Size and 5 largest holdings", 3);
-      const hold = (Array.isArray(j.top_holdings) ? j.top_holdings : []).slice(0, 5);
-      s.addText("Market cap / total assets: " + (get("total_assets_or_market_cap") || "add from the fund page"), { x: 0.5, y: 1.3, w: 12, h: 0.5, fontSize: 18, bold: true, color: INK, fontFace: "Arial" });
-      const rows = [[{ text: "Holding", options: { bold: true, color: "FFFFFF", fill: { color: BLUE } } }, { text: "Weight", options: { bold: true, color: "FFFFFF", fill: { color: BLUE } } }]]
-        .concat(hold.length ? hold.map((h) => [txt(h.name || h.ticker) + (h.ticker && h.name ? " (" + txt(h.ticker) + ")" : ""), isFinite(Number(h.weight_pct)) ? Number(h.weight_pct).toFixed(1) + "%" : ""]) : [["Add the 5 largest holdings", ""]]);
-      s.addTable(rows, { x: 0.5, y: 2.0, w: 7.8, colW: [5.6, 2.2], fontSize: 15, color: INK, border: { type: "solid", color: "C9CDEB", pt: 1 }, fontFace: "Arial" });
-      photo(s, "key clients or operations"); notes(s, "Check the holdings table against the issuer's website. Weights change.");
+      // 3. Size and holdings
+      s = slide("Size and 5 largest holdings", 3, "Weights change often. Copy them from the fund company's page.");
+      const hold = (Array.isArray(j.top_holdings) ? j.top_holdings : []).map((h) => ({ n: txt(h.name || h.ticker), w: Number(h.weight_pct) })).filter((h) => h.n && isFinite(h.w) && h.w > 0).slice(0, 5);
+      if (hold.length) s.addChart(P.charts.BAR, [{ name: "Weight (%)", labels: hold.map((h) => h.n).reverse(), values: hold.map((h) => h.w).reverse() }], { x: 0.7, y: 1.95, w: 7.9, h: 4.8, barDir: "bar", chartColors: [BLUE], showValue: true, dataLabelFormatCode: "0.0\"%\"", dataLabelFontSize: 13, dataLabelColor: INK, catAxisLabelFontSize: 13, catAxisLabelColor: INK, valAxisHidden: true, valGridLine: { style: "none" }, catGridLine: { style: "none" }, barGapWidthPct: 45, showLegend: false });
+      else s.addText("Add the 5 largest holdings and their weights.", { x: 0.8, y: 2.2, w: 7.5, h: 1, fontSize: 18, color: GREY, fontFace: BODY, margin: 0 });
+      stat(s, 9.0, 1.95, 3.8, get("total_assets_or_market_cap") || "Add", "Market cap / total assets", BLUE);
+      photo(s, "key clients or operations", { x: 9.0, y: 3.7, w: 3.8, h: 3.0});
+      s.addNotes("Check the holdings against the issuer's website. Weights change.");
 
-      s = slide("10-year average annual return", 4);
-      body(s, [
-        "Average annual return: " + (isFinite(D.cagr) ? D.cagr.toFixed(1) + "%" : "n/a") + " (" + D.span + ")",
-        D.bd && isFinite(D.bCagr) ? D.b + " over the same kind of period: " + D.bCagr.toFixed(1) + "%" : "",
-        "Growth of $10,000: about $" + Math.round(10000 * (1 + D.total / 100)).toLocaleString(),
-        D.best ? "Best year: " + D.best.year + " (" + D.best.ret.toFixed(0) + "%)" : "", D.worst ? "Worst year: " + D.worst.year + " (" + D.worst.ret.toFixed(0) + "%)" : "",
-        isFinite(D.mdd) ? "Worst drop from peak to trough: " + D.mdd.toFixed(0) + "%" : "",
-      ].filter(Boolean), { w: 5.2 });
-      if (D.cal.length) s.addChart(P.charts.BAR, [{ name: D.t + " return by year (%)", labels: D.cal.map((x) => String(x.year)), values: D.cal.map((x) => Math.round(x.ret * 10) / 10) }], { x: 6, y: 1.4, w: 7, h: 5.2, barDir: "col", chartColors: [BLUE], showValue: false, catAxisLabelFontSize: 11, valAxisLabelFontSize: 11, showTitle: true, title: "Return by calendar year (%)", titleFontSize: 14 });
-      notes(s, "Calculated by MarketMind from Yahoo Finance dividend-adjusted prices. Past performance does not predict future results.");
+      // 4. Returns
+      s = slide("10-year average annual return", 4, D.span);
+      stat(s, 0.8, 1.95, 3.75, pctS(D.cagr), "Average annual return, per year" + (D.bd && isFinite(D.bCagr) ? " (" + D.b + ": " + pctS(D.bCagr) + ")" : ""), BLUE);
+      stat(s, 4.8, 1.95, 3.75, "$" + Math.round(10000 * (1 + D.total / 100)).toLocaleString(), "Growth of $10,000 over the period", GREEN);
+      stat(s, 8.8, 1.95, 3.75, isFinite(D.mdd) ? D.mdd.toFixed(0) + "%" : "n/a", "Worst drop from peak to trough", RED);
+      if (D.cal.length) s.addChart(P.charts.BAR, [{ name: "Return (%)", labels: D.cal.map((x) => String(x.year)), values: D.cal.map((x) => Math.round(x.ret * 10) / 10) }], { x: 0.7, y: 3.6, w: 8.3, h: 3.3, barDir: "col", chartColors: [BLUE], invertedColors: [RED], showValue: false, catAxisLabelFontSize: 11, valAxisLabelFontSize: 11, valAxisLabelFormatCode: "0\"%\"", valGridLine: { color: LINE, size: 0.5 }, catGridLine: { style: "none" }, showLegend: false, showTitle: true, title: "Return by calendar year", titleFontSize: 13, titleColor: GREY });
+      s.addText([
+        { text: "Best year", options: { fontSize: 13, color: GREY, breakLine: true } },
+        { text: D.best ? D.best.year + ":  " + pctS(D.best.ret, 0) : "n/a", options: { fontSize: 22, bold: true, color: GREEN, fontFace: HEAD, breakLine: true } },
+        { text: " ", options: { fontSize: 10, breakLine: true } },
+        { text: "Worst year", options: { fontSize: 13, color: GREY, breakLine: true } },
+        { text: D.worst ? D.worst.year + ":  " + pctS(D.worst.ret, 0) : "n/a", options: { fontSize: 22, bold: true, color: RED, fontFace: HEAD } },
+      ], { x: 9.4, y: 3.8, w: 3.4, h: 2.4, fontFace: BODY, margin: 0, valign: "top" });
+      s.addNotes("Calculated by MarketMind from Yahoo Finance dividend-adjusted prices. Past performance does not predict future results.");
 
-      const chunk = (items, from, to) => items.slice(from, to);
-      [[ "Reasons to invest, 1 to 5", reasons, 0, 5, 5], ["Reasons to invest, 6 to 10", reasons, 5, 10, 6], ["Risk factors, 1 to 5", risks, 0, 5, 7], ["Risk factors, 6 to 10", risks, 5, 10, 8]].forEach(([title, items, f, t2, n]) => {
-        s = slide(title, n);
-        const part = chunk(items, f, t2).map((x, i) => (f + i + 1) + ". " + x);
-        body(s, part, { size: 15 }); photo(s, n <= 6 ? "operations or key managers" : "a risk in action"); notes(s, REWRITE + "Add the source of each point next to it.");
+      // 5-8. Reasons and risks
+      [["Reasons to invest, 1 to 5", reasons, 0, 5, "operations or key managers"], ["Reasons to invest, 6 to 10", reasons, 5, 10, "key managers or clients"], ["Risk factors, 1 to 5", risks, 0, 5, "a risk in action"], ["Risk factors, 6 to 10", risks, 5, 10, "a risk in action"]].forEach(([title, items, f, t2, ph], k) => {
+        s = slide(title, 5 + k);
+        numbered(s, items.slice(f, t2), f + 1); photo(s, ph, { x: 9.0, y: 1.85, w: 3.8, h: 4.8 });
+        s.addNotes(REWRITE + "Add the source of each point next to it.");
       });
 
-      s = slide("International outlook", 9);
-      body(s, [get("international_outlook")].filter(Boolean)); photo(s, "global map, port, factory or video clip");
-      notes(s, REWRITE + "Cover global demand, trade, geopolitics and foreign exposure.");
+      // 9. International outlook
+      s = slide("International outlook", 9, "Global demand, trade, geopolitics and foreign exposure");
+      s.addText(get("international_outlook") || "Write how global demand, trade and geopolitics affect this fund.", { x: 0.8, y: 1.95, w: 7.7, h: 4.7, fontSize: 18, color: INK, fontFace: BODY, margin: 0, valign: "top", fit: "shrink", paraSpaceAfter: 8 });
+      photo(s, "global map, port, factory or video clip", { x: 9.0, y: 1.95, w: 3.8, h: 4.7 });
+      s.addNotes(REWRITE + "Cover global demand, trade, geopolitics and foreign exposure.");
 
+      // 10. Conclusion
       s = slide("Conclusion and sources", 10);
-      const srcs = arr(j.sources).concat((D.links || []).map((l) => l.title || l.uri).slice(0, 6));
-      body(s, ["Conclusion: write your own summary here.", "Sources:"].concat(srcs.length ? srcs.slice(0, 10) : ["Add every source you used."]), { size: 14 });
-      notes(s, "Check that at least 10 photos or videos appear across the deck and that the work is your own.");
+      s.addShape(P.ShapeType.rect, { x: 0.8, y: 1.95, w: 6.4, h: 4.7, fill: { color: PAPER }, line: { color: PAPER, width: 0 } });
+      s.addText([{ text: "Your conclusion", options: { bold: true, fontSize: 18, color: INK, fontFace: HEAD, breakLine: true } }, { text: "Write 3 or 4 sentences in your own words: would you invest in " + D.t + " today, and why?", options: { fontSize: 15, color: GREY } }], { x: 1.1, y: 2.2, w: 5.8, h: 4.2, fontFace: BODY, margin: 0, valign: "top", paraSpaceAfter: 8 });
+      const srcs = arr(j.sources).concat((D.links || []).map((l) => l.title || l.uri)).slice(0, 9);
+      s.addText([{ text: "Sources", options: { bold: true, fontSize: 18, color: INK, fontFace: HEAD, breakLine: true } }].concat((srcs.length ? srcs : ["Add every source you used."]).map((x) => ({ text: x, options: { bullet: true, fontSize: 13, color: INK, breakLine: true } }))), { x: 7.7, y: 2.2, w: 5.0, h: 4.4, fontFace: BODY, margin: 0, valign: "top", paraSpaceAfter: 4, fit: "shrink" });
+      s.addNotes("Check that at least 10 photos or videos appear across the deck and that the work is your own.");
 
       await P.writeFile({ fileName: "MarketMind " + D.t + " starter slides.pptx" });
       toast("Downloaded. Add your photos and rewrite every point in your own words.");
