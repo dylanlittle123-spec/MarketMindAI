@@ -42,6 +42,11 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2600);
   }
+  function downloadFile(name, mime, content) {
+    const url = URL.createObjectURL(new Blob([content], { type: mime + ";charset=utf-8" }));
+    const l = document.createElement("a"); l.href = url; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
   const store = {
     get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} if (SYNC_KEYS.includes(k)) scheduleSync(); },
@@ -298,6 +303,13 @@
   nb.addEventListener("input", updateNoteCount);
   $("noteClear").onclick = () => { if (!nb.value || confirm("Clear your notebook?")) { nb.value = ""; updateNoteCount(); } };
   $("noteCopy").onclick = async () => { try { await navigator.clipboard.writeText(nb.value); toast("Copied."); } catch (e) { nb.select(); toast("Press Ctrl+C to copy."); } };
+  $("noteDl").onclick = () => {
+    if (!nb.value.trim()) { toast("Your notebook is empty."); return; }
+    const html = "<html><head><meta charset='utf-8'><title>My research notebook</title></head><body><h1>My research notebook</h1>" +
+      nb.value.split("\n").filter((l) => l.trim()).map((l) => "<p>" + esc(l) + "</p>").join("") + "</body></html>";
+    downloadFile("MarketMind notebook.doc", "application/msword", html);
+    toast("Downloaded. Opens in Word or Google Docs.");
+  };
   updateNoteCount();
   document.addEventListener("click", (e) => {
     const b = e.target.closest(".addnote"); if (!b) return;
@@ -547,7 +559,7 @@
     try { await navigator.clipboard.writeText(o); toast("Outline copied."); } catch (e) { toast("Couldn't copy. Select the text manually."); }
   };
 
-  let etfRun = 0;
+  let etfRun = 0, etfData = null;
   async function runEtf() {
     const t = $("etfTicker").value.trim().toUpperCase(), b = ($("etfBench").value.trim().toUpperCase() || "VOO");
     if (!TICKER_RE.test(t) || !TICKER_RE.test(b)) { toast("Enter valid ETF tickers, like VDE and VOO."); return; }
@@ -573,6 +585,8 @@
     const series = [{ name: t, t: d.t, v: window.MM.rebase(d.c, 10000) }];
     if (bd) series.push({ name: b, t: bd.t, v: window.MM.rebase(bd.c, 10000) });
     const span = `${window.MM.fullDate(d.t[0])} to ${window.MM.fullDate(d.t[d.t.length - 1])}`;
+    etfData = { t, b, bd: !!bd, cagr, bCagr, total, best, worst, mdd, vol, cal: cal.filter((x) => !x.ytd), span, profile: null, links: [] };
+    $("pptxBtn").disabled = false;
     $("etfOut").innerHTML = `
       <div class="card"><h3 class="sub">${esc(t)} performance</h3>
         <div class="metrics big">${metricRow("Average annual return", pct(cagr), yrs < 9.5 ? "since data begins (" + yrs.toFixed(1) + " yrs)" : "last ~10 years, annualized")}${metricRow("Growth of $10,000", "$" + num(10000 * (1 + total / 100), 0), pct(total, 0) + " total")}${metricRow("Best calendar year", best ? pct(best.ret, 0) : "—", best ? String(best.year) : "")}${metricRow("Worst calendar year", worst ? pct(worst.ret, 0) : "—", worst ? String(worst.year) : "")}${metricRow("Worst drop (peak to trough)", pct(mdd, 0))}${metricRow("Volatility (annualized)", ok(vol) ? vol.toFixed(1) + "%" : "—")}</div>
@@ -588,6 +602,7 @@
     const box = $("etfAI"); if (!box) return;
     if (!ai.ok) { box.innerHTML = `<div class="empty-state">AI profile unavailable: ${esc(ai.e.message)}. You can still use the performance numbers above, and find holdings on the fund company's website.</div>`; return; }
     const j = ai.v.json;
+    if (etfData && etfData.t === t) { etfData.profile = j || null; etfData.links = ai.v.links || []; }
     if (!j) { box.innerHTML = `<pre class="output">${esc(ai.v.text)}</pre>${linksHtml(ai.v.links, ai.v.limited)}`; return; }
     const holdings = (Array.isArray(j.top_holdings) ? j.top_holdings : []).map((h) => ({ label: txt(h.name || h.ticker) + (h.ticker && h.name ? " (" + txt(h.ticker) + ")" : ""), value: Number(h.weight_pct) })).filter((h) => h.label && isFinite(h.value) && h.value > 0).slice(0, 5);
     const reasons = arr(j.reasons_to_invest), risks = arr(j.risk_factors);
@@ -606,6 +621,88 @@
       <p class="tiny muted"><b>Sources cited by the AI:</b> ${esc(arr(j.sources).join("; ") || "none listed")}.</p>${linksHtml(ai.v.links, ai.v.limited)}
       <p class="tiny muted">Confirm holdings, market cap, expense ratio and returns on the fund company's own website before they go on a slide.</p>`;
   }
+
+  function loadPptx() {
+    if (window.PptxGenJS) return Promise.resolve();
+    return new Promise((res, rej) => {
+      const s = document.createElement("script"); s.src = "https://cdn.jsdelivr.net/npm/pptxgenjs@3.12.0/dist/pptxgen.bundle.js";
+      s.onload = res; s.onerror = () => rej(new Error("Could not load the slide maker. Check your connection.")); document.head.appendChild(s);
+    });
+  }
+  $("pptxBtn").onclick = async () => {
+    const D = etfData; if (!D) { toast("Run an ETF first."); return; }
+    const btn = $("pptxBtn"); btn.disabled = true; btn.textContent = "Building slides…";
+    try {
+      await loadPptx();
+      const j = D.profile || {}, P = new window.PptxGenJS();
+      P.layout = "LAYOUT_WIDE"; // 13.33 x 7.5 in
+      const INK = "0B0F45", BLUE = "1C28D9", GOLD = "FFBF1F", GREY = "5A5F8A";
+      const get = (k) => { const v = txt(j[k]); return v && v !== "null" ? v : ""; };
+      const reasons = arr(j.reasons_to_invest), risks = arr(j.risk_factors);
+      const fundName = get("fund_name") || D.t;
+      const slide = (title, n) => {
+        const s = P.addSlide(); s.background = { color: "FFFFFF" };
+        s.addShape(P.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 1.1, fill: { color: BLUE } });
+        s.addText(title, { x: 0.5, y: 0.15, w: 12.3, h: 0.8, fontSize: 30, bold: true, color: "FFFFFF", fontFace: "Arial" });
+        s.addText("Verify numbers on the fund company's website before presenting.  |  " + n + " / 10", { x: 0.5, y: 7.05, w: 12.3, h: 0.3, fontSize: 10, color: GREY, fontFace: "Arial" });
+        return s;
+      };
+      const photo = (s, label) => s.addText("[ Add photo or video: " + label + " ]", { x: 8.6, y: 1.5, w: 4.2, h: 3.0, fontSize: 13, color: GREY, align: "center", valign: "middle", fill: { color: "EEF0F8" }, line: { color: GREY, dashType: "dash", width: 1 }, fontFace: "Arial" });
+      const bullets = (items, o) => items.map((x) => ({ text: x, options: { bullet: true, breakLine: true, fontSize: (o && o.size) || 16, color: INK, paraSpaceAfter: 6 } }));
+      const body = (s, items, o) => s.addText(items.length ? bullets(items, o) : [{ text: "Add your points here.", options: { fontSize: 16, color: GREY } }], Object.assign({ x: 0.5, y: 1.4, w: 7.8, h: 5.4, valign: "top", fontFace: "Arial" }, o || {}));
+      const notes = (s, t) => s.addNotes(t);
+      const REWRITE = "Rewrite this in your own words and name your source. ";
+
+      let s = P.addSlide(); s.background = { color: INK };
+      s.addText(fundName, { x: 0.6, y: 1.8, w: 12, h: 1.4, fontSize: 44, bold: true, color: "FFFFFF", fontFace: "Arial" });
+      s.addText([get("issuer"), D.t, get("sector_or_theme")].filter(Boolean).join("  |  "), { x: 0.6, y: 3.3, w: 12, h: 0.6, fontSize: 20, color: GOLD, fontFace: "Arial" });
+      s.addText("Your name  |  Principles of Investing  |  Sector ETF project", { x: 0.6, y: 6.4, w: 12, h: 0.5, fontSize: 14, color: "C9CDEB", fontFace: "Arial" });
+      notes(s, "Slide 1. Add your name, the date and one photo that fits this sector.");
+
+      s = slide("What " + D.t + " is", 2);
+      body(s, [get("objective"), get("index_tracked") && "Index tracked: " + get("index_tracked"), get("expense_ratio") && "Expense ratio: " + get("expense_ratio"), get("number_of_holdings") && "Holdings: " + get("number_of_holdings")].filter(Boolean));
+      photo(s, "key product or service"); notes(s, REWRITE + "Confirm the expense ratio on the issuer's page.");
+
+      s = slide("Size and 5 largest holdings", 3);
+      const hold = (Array.isArray(j.top_holdings) ? j.top_holdings : []).slice(0, 5);
+      s.addText("Market cap / total assets: " + (get("total_assets_or_market_cap") || "add from the fund page"), { x: 0.5, y: 1.3, w: 12, h: 0.5, fontSize: 18, bold: true, color: INK, fontFace: "Arial" });
+      const rows = [[{ text: "Holding", options: { bold: true, color: "FFFFFF", fill: { color: BLUE } } }, { text: "Weight", options: { bold: true, color: "FFFFFF", fill: { color: BLUE } } }]]
+        .concat(hold.length ? hold.map((h) => [txt(h.name || h.ticker) + (h.ticker && h.name ? " (" + txt(h.ticker) + ")" : ""), isFinite(Number(h.weight_pct)) ? Number(h.weight_pct).toFixed(1) + "%" : ""]) : [["Add the 5 largest holdings", ""]]);
+      s.addTable(rows, { x: 0.5, y: 2.0, w: 7.8, colW: [5.6, 2.2], fontSize: 15, color: INK, border: { type: "solid", color: "C9CDEB", pt: 1 }, fontFace: "Arial" });
+      photo(s, "key clients or operations"); notes(s, "Check the holdings table against the issuer's website. Weights change.");
+
+      s = slide("10-year average annual return", 4);
+      body(s, [
+        "Average annual return: " + (isFinite(D.cagr) ? D.cagr.toFixed(1) + "%" : "n/a") + " (" + D.span + ")",
+        D.bd && isFinite(D.bCagr) ? D.b + " over the same kind of period: " + D.bCagr.toFixed(1) + "%" : "",
+        "Growth of $10,000: about $" + Math.round(10000 * (1 + D.total / 100)).toLocaleString(),
+        D.best ? "Best year: " + D.best.year + " (" + D.best.ret.toFixed(0) + "%)" : "", D.worst ? "Worst year: " + D.worst.year + " (" + D.worst.ret.toFixed(0) + "%)" : "",
+        isFinite(D.mdd) ? "Worst drop from peak to trough: " + D.mdd.toFixed(0) + "%" : "",
+      ].filter(Boolean), { w: 5.2 });
+      if (D.cal.length) s.addChart(P.charts.BAR, [{ name: D.t + " return by year (%)", labels: D.cal.map((x) => String(x.year)), values: D.cal.map((x) => Math.round(x.ret * 10) / 10) }], { x: 6, y: 1.4, w: 7, h: 5.2, barDir: "col", chartColors: [BLUE], showValue: false, catAxisLabelFontSize: 11, valAxisLabelFontSize: 11, showTitle: true, title: "Return by calendar year (%)", titleFontSize: 14 });
+      notes(s, "Calculated by MarketMind from Yahoo Finance dividend-adjusted prices. Past performance does not predict future results.");
+
+      const chunk = (items, from, to) => items.slice(from, to);
+      [[ "Reasons to invest, 1 to 5", reasons, 0, 5, 5], ["Reasons to invest, 6 to 10", reasons, 5, 10, 6], ["Risk factors, 1 to 5", risks, 0, 5, 7], ["Risk factors, 6 to 10", risks, 5, 10, 8]].forEach(([title, items, f, t2, n]) => {
+        s = slide(title, n);
+        const part = chunk(items, f, t2).map((x, i) => (f + i + 1) + ". " + x);
+        body(s, part, { size: 15 }); photo(s, n <= 6 ? "operations or key managers" : "a risk in action"); notes(s, REWRITE + "Add the source of each point next to it.");
+      });
+
+      s = slide("International outlook", 9);
+      body(s, [get("international_outlook")].filter(Boolean)); photo(s, "global map, port, factory or video clip");
+      notes(s, REWRITE + "Cover global demand, trade, geopolitics and foreign exposure.");
+
+      s = slide("Conclusion and sources", 10);
+      const srcs = arr(j.sources).concat((D.links || []).map((l) => l.title || l.uri).slice(0, 6));
+      body(s, ["Conclusion: write your own summary here.", "Sources:"].concat(srcs.length ? srcs.slice(0, 10) : ["Add every source you used."]), { size: 14 });
+      notes(s, "Check that at least 10 photos or videos appear across the deck and that the work is your own.");
+
+      await P.writeFile({ fileName: "MarketMind " + D.t + " starter slides.pptx" });
+      toast("Downloaded. Add your photos and rewrite every point in your own words.");
+    } catch (e) { toast(e.message || "Could not build the slides."); }
+    finally { btn.disabled = false; btn.textContent = "Download starter slides (.pptx)"; }
+  };
 
   /* ---------------- class coach ---------------- */
   $("coachBtn").onclick = async () => {
